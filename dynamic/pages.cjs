@@ -151,7 +151,7 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
   </aside>` : ''}
   <main class="wrap main" id="main">${body}</main>
   <footer class="footer"><div class="wrap"><div><strong>${name}</strong><p>Ανεξάρτητος χώρος καταγραφής για το Σταυροδρόμι Γορτυνίας.</p></div>
-  <div><a href="/sxetika.html">Σχετικά</a><a href="/epikoinonia.html">Επικοινωνία</a><a href="/arxeio">Αρχείο</a><a href="/egkatastasi">Εγκατάσταση εφαρμογής</a><a href="/admin">Διαχείριση</a></div></div></footer>
+  <div><a href="/sxetika.html#to-chorio">Το χωριό και ο ιστότοπος</a><a href="/epikoinonia.html">Επικοινωνία</a><a href="/arxeio">Αρχείο</a><a href="/egkatastasi">Εγκατάσταση εφαρμογής</a><a href="/admin">Διαχείριση</a></div></div></footer>
   <script src="/app.js?v=${appVersion}" defer></script>
   ${admin ? `<script src="/editor.js?v=${editorVersion}" defer></script>` : ''}</body></html>`;
 }
@@ -317,7 +317,8 @@ function render(kind, params) {
           <h2 id="village-intro-title">Γνωρίστε το Σταυροδρόμι</h2>
           <p>Το Σταυροδρόμι, παλιότερα γνωστό ως Αλβάνιτσα, είναι χωριό της Γορτυνίας στην Αρκαδία. Εδώ συγκεντρώνουμε κείμενα και μαρτυρίες για την ιστορία και την καθημερινή ζωή του χωριού και παρακολουθούμε τα ζητήματα που απασχολούν τους κατοίκους του σήμερα.</p>
           <ul class="village-intro-links">
-            <li><a href="/history.html">Ιστορία του χωριού</a></li>
+            <li><a href="/sxetika.html#to-chorio">Οδηγός για το χωριό</a></li>
+            <li><a href="/afieroma/history">Ιστορία του χωριού</a></li>
             <li><a href="/laografia.html">Λαογραφία και πολιτισμός</a></li>
             <li><a href="/paratiritirio">Τοπικά ζητήματα</a></li>
           </ul>
@@ -366,7 +367,23 @@ function render(kind, params) {
   }
   if (kind === 'information') {
     const { title, summary, image, heading, body, sidebar } = information;
-    return layout(`<div class="page-intro">${heading}</div>
+    const villageGuide = p === '/sxetika.html' ? `<section class="village-intro" id="to-chorio" aria-labelledby="village-guide-title">
+      <div class="village-intro-copy">
+        <h2 id="village-guide-title">Μια πρώτη γνωριμία με το Σταυροδρόμι</h2>
+        <p>Το Σταυροδρόμι είναι χωριό της Γορτυνίας, στην Αρκαδία, και ανήκει στη Δημοτική Ενότητα Τροπαίων. Θα το συναντήσετε στις παλιές πηγές ως Αλβάνιτσα, το όνομα που είχε μέχρι τη μετονομασία του το 1927.</p>
+        <ul>
+          <li><strong>Η Αλβάνιτσα των παλιών χρόνων.</strong> Διαβάστε <a href="/afieroma/history">το ιστορικό αφιέρωμα</a> και δείτε <a href="https://pandektis.ekt.gr/pandektis/handle/10442/168564">την καταχώριση της μετονομασίας</a>.</li>
+          <li><strong>Το παλιό δημοτικό σχολείο.</strong> Γνωρίστε <a href="/article-laografiko-mouseio-syllogos.html">την ιστορία του λαογραφικού υλικού του χωριού</a>.</li>
+          <li><strong>Η ρεματιά της Μαυράδας.</strong> Διαβάστε για την παλιά βρύση και τον νερόμυλο στο <a href="/afieroma/laografia">λαογραφικό αφιέρωμα</a>.</li>
+        </ul>
+        <a class="text-link" href="https://www.openstreetmap.org/?mlat=37.705017&amp;mlon=21.951108#map=15/37.705017/21.951108">Δείτε το Σταυροδρόμι στον χάρτη</a>
+      </div>
+      <figure class="village-intro-photo">
+        <img src="/images/card-school-720.jpg" alt="Το παλιό δημοτικό σχολείο του Σταυροδρομίου" loading="lazy" decoding="async">
+        <figcaption>Το παλιό δημοτικό σχολείο</figcaption>
+      </figure>
+    </section>` : '';
+    return layout(`${villageGuide}<div class="page-intro">${heading}</div>
       <div class="information-page${sidebar ? ' front-grid' : ''}">
         <div class="information-body reading">${body}</div>
         ${sidebar ? `<aside class="information-sidebar" aria-label="Συμπληρωματικές πληροφορίες">${sidebar}</aside>` : ''}

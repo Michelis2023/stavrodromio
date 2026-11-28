@@ -316,7 +316,16 @@ function render(kind, params) {
       </aside>` : ''}
       <div class="front-grid"><section>${head('Πρόσφατα κείμενα','<a href="/arxeio">Όλο το αρχείο ↗</a>')}${cards(recent)}</section>
       <aside>${head('Παρατηρητήριο')}<div class="issue-panel"><p>Τοπικές υποθέσεις και οι τελευταίες εξελίξεις τους.</p>
-      <ul class="issues">${state.issues.slice(0,4).map(issue).join('')}</ul><a class="text-link" href="/paratiritirio">Όλα τα ζητήματα ↗</a></div></aside></div>
+      <ul class="issues">${state.issues.slice(0,4).map(issue).join('')}</ul><a class="text-link" href="/paratiritirio">Όλα τα ζητήματα ↗</a></div>
+      <section class="archive-feature" aria-labelledby="archive-feature-title">
+        <h2 id="archive-feature-title">Από το αρχείο</h2>
+        <article>
+          <time datetime="1927-08-20">20 Αυγούστου 1927</time>
+          <h3>Από την Αλβάνιτσα στο Σταυροδρόμι</h3>
+          <p>Η μετονομασία του χωριού από Αλβάνιτσα σε Σταυροδρόμι δημοσιεύτηκε στο ΦΕΚ 179/1927.</p>
+          <a href="https://pandektis.ekt.gr/pandektis/handle/10442/168564">Δείτε την καταχώριση στον Πανδέκτη</a>
+        </article>
+      </section></aside></div>
       ${newsletter(newsletterAction)}
       <section class="topics">${head('Θεματικές ενότητες')}<div class="topic-grid">${Object.entries(sections).map(([id,[title,desc]]) =>
         `<a href="${link(id)}"><h3>${e(title)}</h3><p>${e(desc)}</p></a>`).join('')}</div></section>`, { origin });

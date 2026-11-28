@@ -90,6 +90,12 @@ time { color:var(--subtle); font-size:.82rem; }
 .section-head>a { color:var(--accent); font-size:.83rem; font-weight:700; }
 .cards,.topic-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
 .front-grid .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.archive-feature { margin-top:1.6rem; }
+.archive-feature h2 { margin-bottom:.65rem; }
+.archive-feature article { padding:1.05rem 1.15rem; border:1px solid var(--line); border-inline-start:3px solid #8b7045; background:#eeebde; }
+.archive-feature h3 { margin:.22rem 0 .5rem; color:var(--green); font-size:1.25rem; }
+.archive-feature p { margin:0; }
+.archive-feature a { display:inline-flex; align-items:center; min-height:44px; margin-top:.2rem; color:var(--accent); font-weight:650; }
 .card { border:1px solid var(--line); background:#fdfbf5; min-width:0; }
 .card-photo { aspect-ratio:16/9; }
 .card-copy { padding:1rem; }

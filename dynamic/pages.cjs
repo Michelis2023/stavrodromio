@@ -141,7 +141,14 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
   <span class="wordmark-copy">Σταυροδρόμι<span class="wordmark-label">ΚΟΙΝΟΤΗΤΑ</span></span></a>
   <p>Ιστορία, μνήμη και δημόσιος λόγος<br>για ένα χωριό της Γορτυνίας</p></div>
   <nav class="nav" aria-label="Κύριο μενού"><div class="wrap">${nav.map(([href,label]) =>
-    `<a href="${href}"${activePath === href ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}</div></nav></header>
+    `<a href="${href}"${activePath === href ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}${!privatePage ? '<a class="nav-search" href="/arxeio#q">Αναζήτηση</a>' : ''}</div></nav></header>
+  ${p === '/' && !privatePage ? `<aside class="village-weather" aria-label="Καιρός στο Σταυροδρόμι Γορτυνίας">
+    <div class="wrap village-weather-inner">
+      <span class="village-weather-title">Καιρός στο Σταυροδρόμι</span>
+      <span class="village-weather-reading" data-village-weather role="status">Γίνεται λήψη των στοιχείων…</span>
+      <a class="village-weather-source" href="https://open-meteo.com/">Open-Meteo</a>
+    </div>
+  </aside>` : ''}
   <main class="wrap main" id="main">${body}</main>
   <footer class="footer"><div class="wrap"><div><strong>${name}</strong><p>Ανεξάρτητος χώρος καταγραφής για το Σταυροδρόμι Γορτυνίας.</p></div>
   <div><a href="/sxetika.html">Σχετικά</a><a href="/epikoinonia.html">Επικοινωνία</a><a href="/arxeio">Αρχείο</a><a href="/egkatastasi">Εγκατάσταση εφαρμογής</a><a href="/admin">Διαχείριση</a></div></div></footer>
@@ -288,6 +295,21 @@ function render(kind, params) {
       <section class="lead${thumbnail(lead) ? '' : ' lead-text'}">${thumbnail(lead) ? `<a class="lead-photo" href="${articleUrl(lead.id)}" tabindex="-1" aria-hidden="true">${cardPhoto(lead,true)}</a>` : ''}
       <div class="lead-copy"><div class="eyebrow">Κύριο θέμα · ${e(label(lead))}</div><h2><a href="${articleUrl(lead.id)}">${e(lead.title)}</a></h2>
       <p>${e(lead.summary)}</p>${time(lead.date)}<a class="text-link" href="${articleUrl(lead.id)}">Διάβασε το άρθρο ↗</a></div></section>
+      <section class="village-intro" aria-labelledby="village-intro-title">
+        <div class="village-intro-copy">
+          <h2 id="village-intro-title">Γνωρίστε το Σταυροδρόμι</h2>
+          <p>Το Σταυροδρόμι, παλιότερα γνωστό ως Αλβάνιτσα, είναι χωριό της Γορτυνίας στην Αρκαδία. Εδώ συγκεντρώνουμε κείμενα και μαρτυρίες για την ιστορία και την καθημερινή ζωή του χωριού και παρακολουθούμε τα ζητήματα που απασχολούν τους κατοίκους του σήμερα.</p>
+          <ul class="village-intro-links">
+            <li><a href="/history.html">Ιστορία του χωριού</a></li>
+            <li><a href="/laografia.html">Λαογραφία και πολιτισμός</a></li>
+            <li><a href="/paratiritirio">Τοπικά ζητήματα</a></li>
+          </ul>
+        </div>
+        <figure class="village-intro-photo">
+          <img src="/images/card-school-720.jpg" alt="Το παλιό δημοτικό σχολείο του Σταυροδρομίου" loading="lazy" decoding="async">
+          <figcaption>Το παλιό δημοτικό σχολείο</figcaption>
+        </figure>
+      </section>
       ${newsletterAction ? `<aside class="newsletter-banner" aria-label="Ενημερώσεις με email">
         <div><strong>Νέα από το Σταυροδρόμι</strong><p>Λάβε τις νέες δημοσιεύσεις στο email σου.</p></div>
         <a href="#newsletter-heading">Εγγραφή με email <span aria-hidden="true">↓</span></a>
@@ -305,7 +327,7 @@ function render(kind, params) {
     const items = sorted(all).filter(item => (!category || item.sections.includes(category)) &&
       (!q || normalize(item.title + ' ' + item.summary).includes(normalize(q))));
     return layout(`${intro('Κείμενα',title,summary)}
-      <form class="search" action="${e((readerBackend || '') + p)}"${readerBackend ? ' data-reader-search' : ''}><label class="sr-only" for="q">Αναζήτηση κειμένων</label>
+      <form class="search" role="search" action="${e((readerBackend || '') + p)}"${readerBackend ? ' data-reader-search' : ''}><label class="sr-only" for="q">Αναζήτηση κειμένων</label>
       <input id="q" name="q" type="search" maxlength="100" placeholder="Αναζήτηση κειμένων" value="${e(q)}"><button>Αναζήτηση</button></form>
       ${q ? `<p class="search-summary">Αποτελέσματα για «${e(q)}» (${items.length}) · <a href="${e(p)}">Καθαρισμός αναζήτησης</a></p>` : ''}
       ${readerBackend ? '<p class="search-summary" data-reader-search-status role="status" hidden></p>' : ''}

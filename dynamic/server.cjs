@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createServer } = require('node:http');
+const { villageWeather } = require('./weather.cjs');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { randomBytes, createHash, createCipheriv, createDecipheriv, hkdfSync } = require('node:crypto');
@@ -784,6 +785,14 @@ const route = async (req, res) => {
     const url = new URL(req.url, origin);
     try { p = decodeURIComponent(url.pathname); }
     catch { throw failure(400, 'Μη έγκυρη διεύθυνση.'); }
+    if (p === '/api/weather/stavrodromi') {
+      if (req.method !== 'GET') return js(res, 405, { error:'Μη επιτρεπτό αίτημα.' }, { Allow:'GET' });
+      try {
+        return js(res, 200, await villageWeather(), { 'Cache-Control':'public, max-age=60' });
+      } catch {
+        return js(res, 503, { error:'Τα στοιχεία καιρού δεν είναι προσωρινά διαθέσιμα.' });
+      }
+    }
     if (p.startsWith('/api/admin/')) return await admin(req, res, p.slice('/api/admin/'.length), origin);
     if (p.startsWith('/api/comments/')) {
       if (!comments.enabled) throw failure(503, 'Τα σχόλια δεν είναι διαθέσιμα.');

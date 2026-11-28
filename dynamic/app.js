@@ -1,5 +1,20 @@
 'use strict';
 
+const villageWeather = document.querySelector('[data-village-weather]');
+if (villageWeather) {
+  fetch('/api/weather/stavrodromi', { signal:AbortSignal.timeout(9000) })
+    .then(response => {
+      if (!response.ok) throw new Error('Weather unavailable');
+      return response.json();
+    })
+    .then(({ temperature, label, time }) => {
+      const degrees = document.createElement('strong');
+      degrees.textContent = new Intl.NumberFormat('el-GR', { maximumFractionDigits:1 }).format(temperature) + ' °C';
+      villageWeather.replaceChildren(degrees, ' · ' + label + ' · ' + time);
+    })
+    .catch(() => { villageWeather.textContent = 'Τα στοιχεία καιρού δεν είναι προσωρινά διαθέσιμα.'; });
+}
+
 const connection = navigator.connection;
 if (!connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType)) {
   const prefetched = new Set();

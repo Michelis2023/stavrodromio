@@ -2,11 +2,30 @@
 
 const villageWeather = document.querySelector('[data-village-weather]');
 if (villageWeather) {
-  fetch('/api/weather/stavrodromi', { signal:AbortSignal.timeout(9000) })
+  const labels = new Map([
+    [0,'Αίθριος ουρανός'], [1,'Κυρίως αίθριος ουρανός'], [2,'Μερική νέφωση'], [3,'Συννεφιά'],
+    [45,'Ομίχλη'], [48,'Ομίχλη με πάχνη'], [51,'Ασθενής ψιχάλα'], [53,'Ψιχάλα'], [55,'Έντονη ψιχάλα'],
+    [56,'Παγωμένη ψιχάλα'], [57,'Παγωμένη ψιχάλα'], [61,'Ασθενής βροχή'], [63,'Βροχή'], [65,'Ισχυρή βροχή'],
+    [66,'Παγωμένη βροχή'], [67,'Παγωμένη βροχή'], [71,'Ασθενής χιονόπτωση'], [73,'Χιονόπτωση'],
+    [75,'Έντονη χιονόπτωση'], [77,'Χιονόκοκκοι'], [80,'Ασθενείς μπόρες'], [81,'Μπόρες'], [82,'Ισχυρές μπόρες'],
+    [85,'Μπόρες χιονιού'], [86,'Ισχυρές μπόρες χιονιού'], [95,'Καταιγίδα'], [96,'Καταιγίδα με χαλάζι'], [99,'Καταιγίδα με χαλάζι'],
+  ]);
+  const weatherQuery = new URLSearchParams({
+    latitude:37.705017, longitude:21.951108, current:'temperature_2m,weather_code', timezone:'Europe/Athens', forecast_days:1,
+  });
+  const getWeather = url => fetch(url, { signal:AbortSignal.timeout(7000) })
     .then(response => {
       if (!response.ok) throw new Error('Weather unavailable');
       return response.json();
+    });
+  getWeather('https://api.open-meteo.com/v1/forecast?' + weatherQuery)
+    .then(({ current }) => {
+      if (!Number.isFinite(current?.temperature_2m) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(current.time)) {
+        throw new Error('Incomplete weather data');
+      }
+      return { temperature:current.temperature_2m, label:labels.get(current.weather_code) || 'Συνθήκες άγνωστες', time:current.time.slice(11) };
     })
+    .catch(() => getWeather('/api/weather/stavrodromi'))
     .then(({ temperature, label, time }) => {
       const degrees = document.createElement('strong');
       degrees.textContent = new Intl.NumberFormat('el-GR', { maximumFractionDigits:1 }).format(temperature) + ' °C';

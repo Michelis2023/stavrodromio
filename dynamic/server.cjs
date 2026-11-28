@@ -427,7 +427,7 @@ function respond(res, code, body, type, headers = {}) {
 const js = (res, code, value, headers) => respond(res, code, JSON.stringify(value), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...headers });
 const html = (res, code, value, extra) => respond(res, code, value, 'text/html; charset=utf-8', {
   'Cache-Control': 'no-cache',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.facebook.com https://player.vimeo.com https://www.tiktok.com; frame-ancestors 'self'; form-action 'self' https://formspree.io" +
+  'Content-Security-Policy': "default-src 'self'; connect-src 'self' https://api.open-meteo.com; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.facebook.com https://player.vimeo.com https://www.tiktok.com; frame-ancestors 'self'; form-action 'self' https://formspree.io" +
     (newsletterAction ? ' https://api.follow.it https://follow.it' : '') + "; base-uri 'none'; object-src 'none'",
   ...extra,
 });

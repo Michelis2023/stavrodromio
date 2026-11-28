@@ -258,6 +258,23 @@ const features = {
 };
 const options = values => Object.entries(values).map(([key,value]) => `<option value="${key}">${e(Array.isArray(value) ? value[0] : value)}</option>`).join('');
 const normalize = value => value.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu,'').replace(/ς/g,'σ').trim();
+const searchEntities = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ', laquo:'«', raquo:'»', ndash:'–', mdash:'—', hellip:'…' };
+function articleSearchText(item) {
+  const body = String(item.body ?? '')
+    .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<\/?(?:p|div|h[1-6]|br|hr|li|blockquote|figure|figcaption|tr|td|th|dt|dd|summary)\b[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (reference, entity) => {
+      if (entity[0] !== '#') {
+        const name = entity.toLowerCase();
+        return Object.hasOwn(searchEntities, name) ? searchEntities[name] : reference;
+      }
+      const hex = entity[1].toLowerCase() === 'x';
+      const point = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+      return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : reference;
+    });
+  return normalize([item.title, item.summary, body].join(' ').replace(/\s+/g, ' '));
+}
 
 const newsletter = action => action ? `<section class="panel newsletter" aria-labelledby="newsletter-heading">
   <h2 id="newsletter-heading">Λάβε τα νέα άρθρα με email</h2>
@@ -331,10 +348,11 @@ function render(kind, params) {
         `<a href="${link(id)}"><h3>${e(title)}</h3><p>${e(desc)}</p></a>`).join('')}</div></section>`, { origin });
   }
   if (kind === 'archive') {
-    const [title,summary] = sections[category] || ['Αρχείο κειμένων','Δημοσιεύσεις ανά ενότητα και αναζήτηση με λέξεις.'];
+    const [title,summary] = sections[category] || ['Αρχείο κειμένων','Δημοσιεύσεις ανά ενότητα. Η αναζήτηση περιλαμβάνει και το κείμενο των άρθρων.'];
     const searchSuffix = q ? '?' + new URLSearchParams({ q }) : '';
+    const query = normalize(q.replace(/\s+/g, ' '));
     const items = sorted(all).filter(item => (!category || item.sections.includes(category)) &&
-      (!q || normalize(item.title + ' ' + item.summary).includes(normalize(q))));
+      (!query || articleSearchText(item).includes(query)));
     return layout(`${intro('Κείμενα',title,summary)}
       <form class="search" role="search" action="${e((readerBackend || '') + p)}"${readerBackend ? ' data-reader-search' : ''}><label class="sr-only" for="q">Αναζήτηση κειμένων</label>
       <input id="q" name="q" type="search" maxlength="100" placeholder="Αναζήτηση κειμένων" value="${e(q)}"><button>Αναζήτηση</button></form>

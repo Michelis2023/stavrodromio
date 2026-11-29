@@ -629,7 +629,7 @@ function render(kind, params) {
     </div>
     <div class="editor-grid"><section class="panel"><h2 id="edit-title">Νέο κείμενο</h2>
     <label for="publication-section">Τι θέλεις να δημοσιεύσεις;</label>
-    <select id="publication-section"><option value="">Επίλεξε ενότητα</option>${options(sections)}<option value="paratiritirio">Παρατηρητήριο</option></select>
+    <select id="publication-section"><option value="" disabled hidden selected>Επίλεξε ενότητα</option>${options(sections)}<option value="paratiritirio">Παρατηρητήριο</option></select>
     <form id="article-form" hidden>
     <input type="hidden" name="category">
     <label>Τίτλος <input name="title" required maxlength="240"></label>

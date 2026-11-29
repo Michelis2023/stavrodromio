@@ -8,7 +8,7 @@ const editorVersion = assetVersion('editor.js');
 const appVersion = assetVersion('app.js');
 (function pages(module) {
 const { storyTypes, settlements } = require('./story-fields.cjs');
-const name = 'Σταυροδρόμι & Μαυράδα';
+const name = 'Σταυροδρόμι και Μαυράδα';
 const subtitle = 'Κοινότητα Σταυροδρομίου · Δήμος Γορτυνίας';
 const tagline = 'Ο τόπος μας, οι άνθρωποί μας, η ιστορία μας.';
 const fallbackImage = '/og-image.png';
@@ -122,7 +122,7 @@ function brandIcons(origin = '') {
 function layout(body, { origin, p = '/', title, summary = about, image, imageAlt, article = false, privatePage = false, admin = false, shareUrl }) {
   const nav = [
     ['/','Αρχική', /^\/$/],
-    ['/o-topos-mas','Ο τόπος μας', /^\/(?:o-topos-mas|oikismoi\/|sxetika\.html)/],
+    ['/o-topos-mas','Ο τόπος μας', /^\/(?:o-topos-mas|sxetika\.html)/],
     ['/reportaz.html','Ενημέρωση', /^\/reportaz\.html$/],
     ['/istoria-politismos','Ιστορία & Πολιτισμός', /^\/(?:istoria-politismos|history\.html|laografia\.html|afieroma\/(?:history|laografia))/],
     ['/istories.html','Ιστορίες του τόπου μας', /^\/(?:istories\.html|steilte-istoria)$/],
@@ -148,7 +148,7 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
       <path d="M37 46c-7 5 6 7 3 13"/>
     </g>
   </svg>
-  <span class="wordmark-copy">${e(name)}<span class="wordmark-label">${e(subtitle)}</span></span></a>
+  <span class="wordmark-copy">${e(name)}</span></a>
   <p>${e(tagline)}</p></div>
   <nav class="nav" aria-label="Κύριο μενού"><div class="wrap">${nav.map(([href,label,paths]) =>
     `<a href="${href}"${paths.test(p) ? (href === p ? ' aria-current="page"' : ' aria-current="location"') : ''}>${e(label)}</a>`).join('')}${!privatePage ? '<a class="nav-search" href="/arxeio#q">Αναζήτηση</a>' : ''}</div></nav></header>
@@ -161,7 +161,7 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
   </aside>` : ''}
   <main class="wrap main" id="main">${body}</main>
   <footer class="footer"><div class="wrap"><div><strong>${e(name)}</strong><p>Ανεξάρτητη ιστοσελίδα για το Σταυροδρόμι και τη Μαυράδα Γορτυνίας.</p></div>
-  <div><a href="/sxetika.html#to-chorio">Το χωριό και ο ιστότοπος</a><a href="/epikoinonia.html">Επικοινωνία</a><a href="/arxeio">Αρχείο</a><a href="/egkatastasi">Εγκατάσταση εφαρμογής</a><a href="/admin">Διαχείριση</a></div></div></footer>
+  <div><a href="/o-topos-mas">Ο τόπος μας</a><a href="/sxetika.html">Σχετικά με την ιστοσελίδα</a><a href="/epikoinonia.html">Επικοινωνία</a><a href="/arxeio">Αρχείο</a><a href="/egkatastasi">Εγκατάσταση εφαρμογής</a><a href="/admin">Διαχείριση</a></div></div></footer>
   <script src="/app.js?v=${appVersion}" defer></script>
   ${admin ? `<script src="/editor.js?v=${editorVersion}" defer></script>` : ''}</body></html>`;
 }
@@ -328,8 +328,7 @@ function render(kind, params) {
           <h2 id="village-intro-title">Ο τόπος μας</h2>
           <p>Γνωρίστε το Σταυροδρόμι και τη Μαυράδα μέσα από τα τοπωνύμια, τις παλιές μαρτυρίες και τα κείμενα για τη ζωή στην κοινότητα σήμερα.</p>
           <ul class="village-intro-links">
-            <li><a href="/oikismoi/stavrodromi">Σταυροδρόμι</a></li>
-            <li><a href="/oikismoi/mavrada">Μαυράδα</a></li>
+            <li><a href="/o-topos-mas">Γνωρίστε το Σταυροδρόμι και τη Μαυράδα</a></li>
             <li><a href="/steilte-istoria">Στείλτε μας την ιστορία σας</a></li>
           </ul>
         </div>
@@ -339,7 +338,7 @@ function render(kind, params) {
         </figure>
       </section>
       ${newsletterAction ? `<aside class="newsletter-banner" aria-label="Ενημερώσεις με email">
-        <div><strong>Νέα από το Σταυροδρόμι</strong><p>Λάβε τις νέες δημοσιεύσεις στο email σου.</p></div>
+        <div><strong>Νέα από τον τόπο μας</strong><p>Λάβε τις νέες δημοσιεύσεις στο email σου.</p></div>
         <a href="#newsletter-heading">Εγγραφή με email <span aria-hidden="true">↓</span></a>
       </aside>` : ''}
       <div class="front-grid"><section>${head('Πρόσφατα κείμενα','<a href="/arxeio">Όλο το αρχείο ↗</a>')}${cards(recent)}</section>
@@ -358,20 +357,31 @@ function render(kind, params) {
       <section class="topics">${head('Θεματικές ενότητες')}<div class="topic-grid">${Object.entries(sections).map(([id,[title,desc]]) =>
         `<a href="${link(id)}"><h3>${e(title)}</h3><p>${e(desc)}</p></a>`).join('')}</div></section>`, { origin });
   }
+  if (kind === 'community' && p === '/o-topos-mas') {
+    const title = 'Ο τόπος μας';
+    const summary = 'Το Σταυροδρόμι και η Μαυράδα μέσα από την ιστορία και τις μνήμες της κοινότητας.';
+    return layout(`${intro(subtitle, title, summary)}
+      <div class="reading place-guide">
+        <section aria-labelledby="stavrodromi">
+          <h2 id="stavrodromi">Σταυροδρόμι</h2>
+          <p>Το Σταυροδρόμι, γνωστό στις παλιές πηγές ως Αλβάνιτσα, ανήκει στη Δημοτική Ενότητα Τροπαίων. Το 1927 μετονομάστηκε σε Σταυροδρόμι.</p>
+          <figure class="village-intro-photo"><img src="/images/card-school-720.jpg" alt="Το παλιό δημοτικό σχολείο του Σταυροδρομίου" loading="lazy" decoding="async"><figcaption>Το παλιό δημοτικό σχολείο</figcaption></figure>
+          <p><a href="/sxetika.html#to-chorio">Οδηγός για το χωριό</a> · <a href="/afieroma/history">Ιστορικό αφιέρωμα</a></p>
+        </section>
+        <section aria-labelledby="mavrada">
+          <h2 id="mavrada">Μαυράδα</h2>
+          <p>Η Μαυράδα συνδέεται με το Σταυροδρόμι μέσα από τις μνήμες της κοινότητας. Στη ρεματιά της σώζονται η παλιά βρύση και τα ερείπια του νερόμυλου.</p>
+          <p><a href="/afieroma/laografia">Λαογραφικό αφιέρωμα</a></p>
+        </section>
+        <p><a href="/istories.html">Ιστορίες του τόπου μας</a> · <a href="/steilte-istoria">Στείλτε μας την ιστορία σας</a></p>
+      </div>`, { origin, p, title, summary });
+  }
   if (kind === 'community') {
-    const pages = {
-      '/o-topos-mas': ['Ο τόπος μας', 'Οι δύο οικισμοί της Κοινότητας Σταυροδρομίου στη Γορτυνία.',
-        [['/oikismoi/stavrodromi', 'Σταυροδρόμι'], ['/oikismoi/mavrada', 'Μαυράδα']]],
-      '/oikismoi/stavrodromi': ['Σταυροδρόμι', 'Το Σταυροδρόμι, γνωστό στις παλιές πηγές ως Αλβάνιτσα, ανήκει στη Δημοτική Ενότητα Τροπαίων. Το 1927 μετονομάστηκε σε Σταυροδρόμι.',
-        [['/sxetika.html#to-chorio', 'Οδηγός για το χωριό'], ['/afieroma/history', 'Ιστορικό αφιέρωμα'], ['/arxeio?oikismos=stavrodromi', 'Κείμενα για το Σταυροδρόμι']]],
-      '/oikismoi/mavrada': ['Μαυράδα', 'Η Μαυράδα συνδέεται με το Σταυροδρόμι μέσα από τις μνήμες της κοινότητας. Στη ρεματιά της σώζονται η παλιά βρύση και τα ερείπια του νερόμυλου.',
-        [['/afieroma/laografia', 'Λαογραφικό αφιέρωμα'], ['/arxeio?oikismos=mavrada', 'Κείμενα για τη Μαυράδα'], ['/steilte-istoria', 'Στείλτε μας την ιστορία σας']]],
-      '/istoria-politismos': ['Ιστορία & Πολιτισμός', 'Ιστορικά τεκμήρια, τοπικά έθιμα και μνήμες από την καθημερινή ζωή.',
-        [['/history.html', 'Ιστορία & Μνήμη'], ['/laografia.html', 'Λαογραφία & Πολιτισμός'], ['/afieroma/history', 'Ιστορικό αφιέρωμα'], ['/afieroma/laografia', 'Λαογραφικό αφιέρωμα']]],
-    };
-    const [title, summary, links] = pages[p];
-    return layout(`${p.startsWith('/oikismoi/') ? '<p><a href="/o-topos-mas">← Ο τόπος μας</a></p>' : ''}
-      ${intro('', title, summary)}<div class="topic-grid">${links.map(([href, label]) =>
+    const title = 'Ιστορία & Πολιτισμός';
+    const summary = 'Ιστορικά τεκμήρια, τοπικά έθιμα και μνήμες από την καθημερινή ζωή.';
+    const links = [['/history.html', 'Ιστορία & Μνήμη'], ['/laografia.html', 'Λαογραφία & Πολιτισμός'],
+      ['/afieroma/history', 'Ιστορικό αφιέρωμα'], ['/afieroma/laografia', 'Λαογραφικό αφιέρωμα']];
+    return layout(`${intro('', title, summary)}<div class="topic-grid">${links.map(([href, label]) =>
         `<a href="${e(href)}"><h2>${e(label)}</h2></a>`).join('')}</div>`, { origin, p, title, summary });
   }
   if (kind === 'submit-story') {
@@ -380,8 +390,7 @@ function render(kind, params) {
     return layout(`<p><a href="/istories.html">← Ιστορίες του τόπου μας</a></p>${intro('', title, summary)}
       ${params.storyEnabled ? `<form class="panel narrow" id="story-submission" method="post" action="/api/story-submissions">
         <label>Τίτλος <input name="title" maxlength="240" required></label>
-        <div class="form-grid"><label>Είδος κειμένου <select name="storyType" required><option value="">Επιλέξτε</option>${options(storyTypes)}</select></label>
-        <label>Οικισμός <select name="settlement" required><option value="">Επιλέξτε</option>${options(settlements)}</select></label></div>
+        <label>Είδος κειμένου <select name="storyType" required><option value="">Επιλέξτε</option>${options(storyTypes)}</select></label>
         <label>Όνομα ή ψευδώνυμο για δημοσίευση <input name="byline" maxlength="120" required></label>
         <label>Χρονολογία ή περίοδος <input name="period" maxlength="80"></label>
         <label>Η ιστορία σας <textarea name="body" rows="12" maxlength="12000" required></textarea></label>
@@ -411,7 +420,6 @@ function render(kind, params) {
       ${category === 'istories' ? `<p><a class="text-link" href="${e((readerBackend || '') + '/steilte-istoria')}">Στείλτε μας την ιστορία σας ↗</a></p>` : ''}
       <form class="search" role="search" action="${e((readerBackend || '') + p)}"${readerBackend ? ' data-reader-search' : ''}><label class="sr-only" for="q">Αναζήτηση κειμένων</label>
       <input id="q" name="q" type="search" maxlength="100" placeholder="Αναζήτηση κειμένων" value="${e(q)}">
-      ${readerBackend ? '' : filter('oikismos', 'Οικισμός', settlements, settlement)}
       ${readerBackend || (category && category !== 'istories') ? (storyType ? `<input type="hidden" name="eidos" value="${e(storyType)}">` : '') : filter('eidos', 'Είδος ιστορίας', storyTypes, storyType)}
       <button>Αναζήτηση</button></form>
       ${q || settlement || storyType ? `<p class="search-summary">Αποτελέσματα${q ? ' για «' + e(q) + '»' : ''} (${items.length}) · <a href="${e(p)}">Καθαρισμός αναζήτησης</a></p>` : ''}
@@ -620,7 +628,7 @@ function render(kind, params) {
     <label>Συντάκτης <input name="author" maxlength="120"></label>
     <div class="form-grid">
       <label>Είδος ιστορίας <select name="storyType"><option value="">Χωρίς είδος ιστορίας</option>${options(storyTypes)}</select></label>
-      <label>Οικισμός <select name="settlement"><option value="">Χωρίς οικισμό</option>${options(settlements)}</select></label>
+      <label>Τόπος αναφοράς (προαιρετικό) <select name="settlement"><option value="">Χωρίς ειδική αναφορά</option>${options(settlements)}</select></label>
       <label>Συγγραφέας ή αφηγητής <input name="byline" maxlength="120"></label>
       <label>Χρονολογία ή περίοδος <input name="period" maxlength="80"></label>
     </div>

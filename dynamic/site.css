@@ -291,11 +291,13 @@ dialog iframe { display:block; border:1px solid var(--line); width:100%; height:
 .reading { text-wrap:pretty; }
 .mast .brand { align-items:center; gap:1.5rem; }
 .mast .wordmark { font-size:clamp(1.7rem,5.1vw,4rem); line-height:1.08; }
-.mast .wordmark-label { font-size:clamp(.75rem,1.5vw,.95rem); letter-spacing:.025em; }
 .mast .brand p { max-width:24ch; }
 .mast .nav .wrap { column-gap:clamp(.8rem,2vw,1.6rem); }
 .mast .nav a { min-height:44px; }
 .topic-grid h2 { font-size:1.25rem; }
+.place-guide { max-width:43rem; }
+.place-guide h2 { scroll-margin-top:1rem; }
+.place-guide .village-intro-photo { max-width:32rem; margin-block:1rem; }
 .story-consent input { width:auto; }
 #story-submission-status:empty { margin:0; }
 #editorial-list li { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }

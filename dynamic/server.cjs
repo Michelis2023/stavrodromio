@@ -43,7 +43,7 @@ const editorial = createComments({
   local, enabled: team.enabled, key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'),
   repoApi, gh, serviceToken: team.serviceToken, store: 'editorial-queue',
 });
-const communityPaths = ['/o-topos-mas', '/oikismoi/stavrodromi', '/oikismoi/mavrada', '/istoria-politismos'];
+const communityPaths = ['/o-topos-mas', '/istoria-politismos'];
 const commentAuth = createCommentAuth({
   key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'), secure, comments,
   apiKey: process.env.STAVRODROMIO_BREVO_API_KEY, sender: process.env.STAVRODROMIO_COMMENT_SENDER,
@@ -872,8 +872,8 @@ const route = async (req, res) => {
       if (!editorial.enabled) throw failure(503, 'Η φόρμα υποβολής δεν είναι διαθέσιμη.');
       const input = await requestBody(req, 100000);
       if (input.consent !== 'yes' || input.website || !/^[a-f0-9]{32}$/.test(input.id) ||
-          !known(storyTypes, input.storyType) || !known(settlements, input.settlement)) {
-        throw failure(400, 'Συμπλήρωσε το είδος, τον οικισμό και τη συγκατάθεση.');
+          !known(storyTypes, input.storyType)) {
+        throw failure(400, 'Συμπλήρωσε το είδος του κειμένου και τη συγκατάθεση.');
       }
       const address = process.env.RENDER ? (req.headers['x-forwarded-for'] || '').split(',').at(-1).trim() : req.socket.remoteAddress;
       editorial.limit(address);
@@ -883,8 +883,10 @@ const route = async (req, res) => {
         .map(paragraph => ({ tag: 'p', children: paragraph.split('\n').flatMap((line, index) =>
           index ? [{ tag: 'br' }, line] : [line]) }));
       const fields = { title: field(input.title, 240, true), byline: field(input.byline, 120, true),
-        period: field(input.period, 80), storyType: input.storyType, settlement: input.settlement,
+        period: field(input.period, 80), storyType: input.storyType,
         sections: ['istories'], date: localDate, blocks };
+      // Older open forms may still send the optional place metadata.
+      if (known(settlements, input.settlement)) fields.settlement = input.settlement;
       await editorial.mutate(items => items.some(item => item.id === input.id) ? items :
         [...items, { id: input.id, created, consentAt: created, kind: 'submission', fields }]);
       return js(res, 201, { ok: true });
@@ -1026,6 +1028,11 @@ const route = async (req, res) => {
     }
     if (p === '/admin') return html(res, 200, render('admin', { origin, local, teamEnabled: team.enabled, rememberLogin: !!sessionCookieKey, commentsEnabled: comments.enabled, storyEnabled: editorial.enabled }), { 'Cache-Control': 'no-store' });
     if (p === '/steilte-istoria') return html(res, 200, render('submit-story', { origin, p, storyEnabled: editorial.enabled }));
+    const formerSettlement = /^\/oikismoi\/(stavrodromi|mavrada)\/?$/.exec(p)?.[1];
+    if (formerSettlement) {
+      res.writeHead(308, { Location: '/o-topos-mas' + url.search + '#' + formerSettlement });
+      return res.end();
+    }
     if (communityPaths.includes(p)) return html(res, 200, render('community', { origin, p }), publicCacheHeaders);
     if (p === '/egkatastasi') return html(res, 200, render('install', { origin }), publicCacheHeaders);
     const informationName = /^\/(sxetika|epikoinonia)\.html$/.exec(p)?.[1]

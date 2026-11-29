@@ -180,7 +180,6 @@ button:disabled { opacity:.58; cursor:wait; }
 button.secondary,.toolbar button:not(#publish),.editor-list button { color:var(--green); background:#fff; }
 .narrow { max-width:35rem; }
 .desk-top { justify-content:space-between; }
-.desk-top .toolbar { margin-bottom:0; }
 .editor-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.7fr); gap:1rem; align-items:start; }
 .panel { background:#fdfbf5; padding:clamp(.8rem,3vw,1.4rem); border:1px solid var(--line); }
 .panel h2 { margin:0 0 1rem; font-size:1.55rem; }

@@ -497,7 +497,7 @@ function openArticle(item = null, queued = null) {
   for (const key of ['title','summary','author','deck','image','alt','caption','storyType','settlement','byline','period']) form.elements[key].value = item?.[key] ?? '';
   if (!item?.author) form.elements.author.value = state.user.name;
   form.elements.author.readOnly = state.user.role !== 'owner';
-  form.elements.category.value = item?.sections[0] || 'reportaz';
+  form.elements.category.value = item?.sections[0] || '';
   form.elements.date.value = item?.date || today();
   form.elements.hero.checked = item?.hero ?? true;
   showArticleMedia(item);
@@ -505,7 +505,7 @@ function openArticle(item = null, queued = null) {
   form.elements.featured.disabled = !!item?.archived;
   editor.innerHTML = item?.body || '';
   initialHtml = editor.innerHTML;
-  $('edit-title').textContent = item ? 'Επεξεργασία άρθρου' : 'Νέο άρθρο';
+  $('edit-title').textContent = item ? 'Επεξεργασία κειμένου' : 'Νέο κείμενο';
   $('publish').textContent = queued?.kind === 'submission' ? 'Έγκριση και δημοσίευση' : item?.id ? 'Αποθήκευση αλλαγών' : 'Δημοσίευση';
   if ($('save-draft')) $('save-draft').hidden = !!item?.id;
   dirty = false;
@@ -879,15 +879,11 @@ $('logout').addEventListener('click', event => {
     showLogin();
   }, event.currentTarget);
 });
-function startPublication(category) {
+$('new-text').addEventListener('click', () => {
   if (busy || !confirmChange()) return;
   openArticle();
-  form.elements.category.value = category;
-  if (category === 'istories') $('edit-title').textContent = 'Νέα ιστορία';
   form.elements.title.focus();
-}
-$('new-article').addEventListener('click', () => startPublication('reportaz'));
-$('new-story').addEventListener('click', () => startPublication('istories'));
+});
 form.addEventListener('input', event => {
   if (event.target.matches('.media-checkbox')) updateMediaActions();
   else dirty = true;

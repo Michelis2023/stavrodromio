@@ -624,13 +624,13 @@ function render(kind, params) {
         <h3>Προσκλήσεις σε αναμονή</h3><ul id="team-pending" class="team-list"></ul>
       </div>
     </details><div class="desk-top">
-      <div class="toolbar"><button id="new-article" type="button">Νέο άρθρο</button><button id="new-story" type="button">Νέα ιστορία</button></div>
+      <button id="new-text" type="button">Νέο κείμενο</button>
       <button id="logout" class="secondary" type="button">Αποσύνδεση</button>
     </div>
     <div class="editor-grid"><aside class="panel"><h2>Δημοσιεύσεις</h2><div id="article-list" class="editor-list"></div></aside>
-    <section class="panel"><h2 id="edit-title">Νέο άρθρο</h2><form id="article-form">
+    <section class="panel"><h2 id="edit-title">Νέο κείμενο</h2><form id="article-form">
     <label>Τίτλος <input name="title" required maxlength="240"></label>
-    <div class="form-grid"><label>Κύρια ενότητα <select name="category">${options(sections)}</select></label>
+    <div class="form-grid"><label>Κύρια ενότητα <select name="category" required><option value="">Επίλεξε ενότητα</option>${options(sections)}</select></label>
     <label>Ημερομηνία <input type="date" name="date" required></label></div>
     <label>Συντάκτης <input name="author" maxlength="120"></label>
     <div class="form-grid">
@@ -676,7 +676,7 @@ function render(kind, params) {
       </details>
     </fieldset>
     <div class="toolbar"><label><input type="checkbox" name="featured"> Κύριο θέμα της αρχικής</label></div>
-    <span id="body-label">Κείμενο άρθρου</span>
+    <span id="body-label">Κυρίως κείμενο</span>
     <p class="editor-media-help">Άφησέ το κενό για δημοσίευση μόνο με φωτογραφίες ή βίντεο.</p>
     <div class="toolbar" role="group" aria-label="Μορφοποίηση κειμένου"><button type="button" data-format="bold">Έντονα</button>
     <button type="button" data-format="italic">Πλάγια</button><button type="button" data-format="formatBlock" data-value="h2">Μεσότιτλος</button>

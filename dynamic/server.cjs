@@ -434,7 +434,7 @@ function articleInput(input, existing, uploads, id, draft = false) {
   return { fields, item: { ...existing, ...fields, id, body } };
 }
 const dashboard = (state, user) => ({ featured: state.featured, user,
-  mobileHelp: 'Άνοιξε το Σταυροδρόμι από το εικονίδιο της εφαρμογής και μπες στη Διαχείριση. Πάτησε «Νέο άρθρο» για να γράψεις, να επιλέξεις φωτογραφίες, βίντεο και αρχεία ήχου από το κινητό ή να επικολλήσεις σύνδεσμο. Η δημοσίευση χρειάζεται σύνδεση στο διαδίκτυο.',
+  mobileHelp: 'Άνοιξε την εφαρμογή και μπες στη Διαχείριση. Πάτησε «Νέο κείμενο» και επίλεξε ενότητα. Μπορείς να γράψεις, να προσθέσεις φωτογραφίες, βίντεο ή ήχο από το κινητό και να επικολλήσεις συνδέσμους. Η δημοσίευση χρειάζεται σύνδεση στο διαδίκτυο.',
   articles: Object.values(merged(state)).map(({ blocks, sourceNotes, ...item }) => ({ ...item, rev: hash(state.articles[item.id]) })),
   issues: state.issues.map(item => ({ ...item, rev: hash(item) })),
 });

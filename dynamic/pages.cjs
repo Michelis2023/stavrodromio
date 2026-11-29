@@ -99,7 +99,7 @@ function socialTags({ origin, url, canonical = url, title, summary, image, image
   const cardTitle = title || name;
   const shareImage = socialImage(origin, image);
   const isSiteImage = shareImage.origin === origin && shareImage.pathname === fallbackImage;
-  const shareAlt = isSiteImage ? 'Λογότυπο του Σταυροδρομίου Κοινότητα' : imageAlt;
+  const shareAlt = isSiteImage ? 'Λογότυπο της ιστοσελίδας Σταυροδρόμι και Μαυράδα' : imageAlt;
   const imageExtension = /\.(jpe?g|png|webp)$/i.exec(shareImage.pathname)?.[1].toLowerCase();
   const imageType = imageExtension === 'jpg' ? 'jpeg' : imageExtension;
   return `<link rel="canonical" href="${e(canonical)}"><meta property="og:type" content="${article ? 'article' : 'website'}">
@@ -288,7 +288,7 @@ function articleSearchText(item) {
 }
 
 const newsletter = action => action ? `<section class="panel newsletter" aria-labelledby="newsletter-heading">
-  <h2 id="newsletter-heading">Λάβε τα νέα άρθρα με email</h2>
+  <h2 id="newsletter-heading">Λάβε τις νέες δημοσιεύσεις με email</h2>
   <form action="${e(action)}" method="post">
     <label for="newsletter-email">Διεύθυνση email</label>
     <div class="newsletter-fields"><input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="254" required>
@@ -627,8 +627,7 @@ function render(kind, params) {
       <button id="new-text" type="button">Νέο κείμενο</button>
       <button id="logout" class="secondary" type="button">Αποσύνδεση</button>
     </div>
-    <div class="editor-grid"><aside class="panel"><h2>Δημοσιεύσεις</h2><div id="article-list" class="editor-list"></div></aside>
-    <section class="panel"><h2 id="edit-title">Νέο κείμενο</h2>
+    <div class="editor-grid"><section class="panel"><h2 id="edit-title">Νέο κείμενο</h2>
     <label for="publication-section">Τι θέλεις να δημοσιεύσεις;</label>
     <select id="publication-section"><option value="">Επίλεξε ενότητα</option>${options(sections)}<option value="paratiritirio">Παρατηρητήριο</option></select>
     <form id="article-form" hidden>
@@ -636,14 +635,17 @@ function render(kind, params) {
     <label>Τίτλος <input name="title" required maxlength="240"></label>
     <label>Ημερομηνία <input type="date" name="date" required></label>
     <label>Συντάκτης <input name="author" maxlength="120"></label>
-    <div class="form-grid">
+    <details id="editor-publication-details" class="media-options">
+      <summary>Είδος, τόπος και συντελεστές</summary>
+      <div class="form-grid">
       <label>Είδος ιστορίας <select name="storyType"><option value="">Χωρίς είδος ιστορίας</option>${options(storyTypes)}</select></label>
       <label>Τόπος αναφοράς (προαιρετικό) <select name="settlement"><option value="">Χωρίς ειδική αναφορά</option>${options(settlements)}</select></label>
       <label>Συγγραφέας ή αφηγητής <input name="byline" maxlength="120"></label>
       <label>Χρονολογία ή περίοδος <input name="period" maxlength="80"></label>
-    </div>
-    <label><span id="summary-label">Σύντομη περιγραφή</span> <textarea name="summary" rows="2" maxlength="800" aria-labelledby="summary-label" aria-describedby="summary-help"></textarea><small id="summary-help">Προαιρετική. Εμφανίζεται στις λίστες άρθρων και στην προεπισκόπηση κοινοποίησης.</small></label>
-    <label><span id="deck-label">Εισαγωγή άρθρου</span> <textarea name="deck" rows="3" maxlength="2400" aria-labelledby="deck-label" aria-describedby="deck-help"></textarea><small id="deck-help">Προαιρετική. Εμφανίζεται κάτω από τον τίτλο του άρθρου.</small></label>
+      </div>
+    </details>
+    <label><span id="summary-label">Σύντομη περιγραφή</span> <textarea name="summary" rows="2" maxlength="800" aria-labelledby="summary-label" aria-describedby="summary-help"></textarea><small id="summary-help">Προαιρετική. Εμφανίζεται στο αρχείο και στην προεπισκόπηση κοινοποίησης.</small></label>
+    <label><span id="deck-label">Εισαγωγή κειμένου</span> <textarea name="deck" rows="3" maxlength="2400" aria-labelledby="deck-label" aria-describedby="deck-help"></textarea><small id="deck-help">Προαιρετική. Εμφανίζεται κάτω από τον τίτλο.</small></label>
     <fieldset class="editor-media" aria-label="Υλικό άρθρου">
       <details id="media-add">
         <summary>Προσθήκη υλικού</summary>
@@ -699,7 +701,13 @@ function render(kind, params) {
     <label>Υπόθεση <select id="issue-select"></select></label><label>Τίτλος <input name="title" required maxlength="240"></label>
     <div class="form-grid"><label>Κατάσταση <select name="status">${options(statuses)}</select></label><label>Ημερομηνία <input name="date" type="date" required></label></div>
     <label>Σχετικό άρθρο <select id="issue-article" name="article"></select></label>
-    <label>Νεότερη ενημέρωση <textarea name="update" rows="3" maxlength="2000"></textarea></label><button>Αποθήκευση στο Παρατηρητήριο</button></form></section></div></div>
+    <label>Νεότερη ενημέρωση <textarea name="update" rows="3" maxlength="2000"></textarea></label><button>Αποθήκευση στο Παρατηρητήριο</button></form></section>
+    <aside class="panel editor-library"><h2>Δημοσιεύσεις</h2>
+      <label for="editor-search">Αναζήτηση δημοσιεύσεων</label>
+      <input id="editor-search" type="search" maxlength="100">
+      <p id="editor-empty" role="status" hidden>Δεν βρέθηκαν δημοσιεύσεις.</p>
+      <div id="article-list" class="editor-list"></div>
+    </aside></div></div>
     <dialog id="media-preview-dialog" aria-labelledby="media-preview-title">
       <div class="media-preview-bar"><strong id="media-preview-title"></strong><button type="button" id="close-media-preview" class="secondary">Κλείσιμο</button></div>
       <div id="media-preview-content"></div>

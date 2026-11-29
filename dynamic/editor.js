@@ -132,9 +132,13 @@ async function restoreSession() {
   }
 }
 function sorted() { return state.articles.slice().sort((a,b) => b.date.localeCompare(a.date)); }
+const normalizeSearch = value => value.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu, '').replace(/ς/g, 'σ').trim();
 function articles() {
   const list = $('article-list');
-  list.replaceChildren(...sorted().map(item => {
+  const query = normalizeSearch($('editor-search').value);
+  const matches = sorted().filter(item => !query || normalizeSearch([item.title, item.author, item.byline].join(' ')).includes(query));
+  $('editor-empty').hidden = matches.length > 0;
+  list.replaceChildren(...matches.map(item => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = item.title;
@@ -147,7 +151,7 @@ function articles() {
     return b;
   }));
 }
-function confirmChange() { return !dirty || window.confirm('Υπάρχουν αλλαγές χωρίς αποθήκευση. Θέλεις να αλλάξεις άρθρο;'); }
+function confirmChange() { return !dirty || window.confirm('Υπάρχουν μη αποθηκευμένες αλλαγές. Θέλεις να συνεχίσεις;'); }
 function mediaRow(kind, title, { src, file } = {}) {
   const element = document.createElement('li');
   const label = document.createElement('label');
@@ -487,6 +491,7 @@ function showSection(value) {
   $('publication-section').value = value;
   form.hidden = !value || value === 'paratiritirio';
   issueForm.hidden = value !== 'paratiritirio';
+  if (value === 'istories') $('editor-publication-details').open = true;
 }
 function openArticle(item = null, queued = null) {
   queuedArticle = queued;
@@ -506,6 +511,7 @@ function openArticle(item = null, queued = null) {
   if (!item?.author) form.elements.author.value = state.user.name;
   form.elements.author.readOnly = state.user.role !== 'owner';
   form.elements.category.value = item?.sections[0] || '';
+  $('editor-publication-details').open = !!(item?.storyType || item?.settlement || item?.byline || item?.period);
   showSection(form.elements.category.value);
   form.elements.date.value = item?.date || today();
   form.elements.hero.checked = item?.hero ?? true;
@@ -894,6 +900,7 @@ $('new-text').addEventListener('click', () => {
   openArticle();
   $('publication-section').focus();
 });
+$('editor-search').addEventListener('input', articles);
 $('publication-section').addEventListener('change', event => {
   const value = event.target.value;
   const switchForm = value === 'paratiritirio' || section === 'paratiritirio' || !value;

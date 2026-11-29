@@ -394,7 +394,7 @@ function render(kind, params) {
     return layout(`<p><a href="/istories.html">← Ιστορίες του τόπου μας</a></p>${intro('', title, summary)}
       ${params.storyEnabled ? `<form class="panel narrow" id="story-submission" method="post" action="/api/story-submissions">
         <label>Τίτλος <input name="title" maxlength="240" required></label>
-        <label>Είδος κειμένου <select name="storyType" required><option value="">Επιλέξτε</option>${options(storyTypes)}</select></label>
+        <label>Είδος κειμένου <select name="storyType" required><option value="" disabled hidden selected>Επιλέξτε είδος κειμένου</option>${options(storyTypes)}</select></label>
         <label>Όνομα ή ψευδώνυμο για δημοσίευση <input name="byline" maxlength="120" required></label>
         <label>Χρονολογία ή περίοδος <input name="period" maxlength="80"></label>
         <label>Η ιστορία σας <textarea name="body" rows="12" maxlength="12000" required></textarea></label>

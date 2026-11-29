@@ -11,27 +11,67 @@ if (villageWeather) {
     [85,'Μπόρες χιονιού'], [86,'Ισχυρές μπόρες χιονιού'], [95,'Καταιγίδα'], [96,'Καταιγίδα με χαλάζι'], [99,'Καταιγίδα με χαλάζι'],
   ]);
   const weatherQuery = new URLSearchParams({
-    latitude:37.705017, longitude:21.951108, current:'temperature_2m,weather_code', timezone:'Europe/Athens', forecast_days:1,
+    latitude:37.704671, longitude:21.951611, current:'temperature_2m,weather_code', timezone:'Europe/Athens', forecast_days:1,
   });
-  const getWeather = url => fetch(url, { signal:AbortSignal.timeout(7000) })
+  const getWeather = url => fetch(url, { signal:AbortSignal.timeout(7000), cache:"no-store" })
     .then(response => {
       if (!response.ok) throw new Error('Weather unavailable');
       return response.json();
     });
-  getWeather('https://api.open-meteo.com/v1/forecast?' + weatherQuery)
-    .then(({ current }) => {
-      if (!Number.isFinite(current?.temperature_2m) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(current.time)) {
+  const step = 15 * 60_000;
+  const delay = 60_000;
+  let lastRequest = 0;
+  let timer;
+  let pending = false;
+  let lastReading;
+
+  async function refreshWeather() {
+    if (pending) return;
+    pending = true;
+    lastRequest = Date.now();
+    try {
+      const reading = await getWeather('https://api.open-meteo.com/v1/forecast?' + weatherQuery)
+        .then(({ current }) => {
+          if (!Number.isFinite(current?.temperature_2m) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(current.time)) {
+            throw new Error('Incomplete weather data');
+          }
+          return { temperature:current.temperature_2m, label:labels.get(current.weather_code) || 'Συνθήκες άγνωστες', time:current.time.slice(11) };
+        })
+        .catch(() => getWeather('/api/weather/stavrodromi'));
+      if (!Number.isFinite(reading?.temperature) || typeof reading.label !== 'string' || typeof reading.time !== 'string') {
         throw new Error('Incomplete weather data');
       }
-      return { temperature:current.temperature_2m, label:labels.get(current.weather_code) || 'Συνθήκες άγνωστες', time:current.time.slice(11) };
-    })
-    .catch(() => getWeather('/api/weather/stavrodromi'))
-    .then(({ temperature, label, time }) => {
       const degrees = document.createElement('strong');
-      degrees.textContent = new Intl.NumberFormat('el-GR', { maximumFractionDigits:1 }).format(temperature) + ' °C';
-      villageWeather.replaceChildren(degrees, ' · ' + label + ' · ' + time);
-    })
-    .catch(() => { villageWeather.textContent = 'Τα στοιχεία καιρού δεν είναι προσωρινά διαθέσιμα.'; });
+      degrees.textContent = new Intl.NumberFormat('el-GR', { maximumFractionDigits:1 }).format(reading.temperature) + ' °C';
+      lastReading = ' · ' + reading.label + ' · ' + reading.time;
+      villageWeather.replaceChildren(degrees, lastReading);
+    } catch {
+      const degrees = villageWeather.querySelector('strong');
+      if (lastReading && degrees) {
+        villageWeather.replaceChildren(degrees, lastReading + ' · Προηγούμενη ενημέρωση');
+      } else {
+        villageWeather.textContent = 'Τα στοιχεία καιρού δεν είναι προσωρινά διαθέσιμα.';
+      }
+    } finally {
+      pending = false;
+    }
+  }
+
+  function scheduleWeather() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    const now = Date.now();
+    const latestSlot = Math.floor((now - delay) / step) * step + delay;
+    if (navigator.onLine !== false && lastRequest < latestSlot) refreshWeather();
+    timer = setTimeout(scheduleWeather, latestSlot + step - now);
+  }
+
+  if (navigator.onLine === false) {
+    villageWeather.textContent = 'Τα στοιχεία καιρού δεν είναι προσωρινά διαθέσιμα.';
+  }
+  scheduleWeather();
+  document.addEventListener('visibilitychange', scheduleWeather);
+  window.addEventListener('online', () => { if (!document.hidden) refreshWeather(); });
 }
 
 const connection = navigator.connection;

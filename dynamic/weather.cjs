@@ -2,8 +2,8 @@
 
 const endpoint = new URL('https://api.open-meteo.com/v1/forecast');
 endpoint.search = new URLSearchParams({
-  latitude:37.705017,
-  longitude:21.951108,
+  latitude:37.704671,
+  longitude:21.951611,
   current:'temperature_2m,weather_code',
   timezone:'Europe/Athens',
   forecast_days:1,

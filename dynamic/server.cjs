@@ -9,6 +9,7 @@ const { randomBytes, createHash, createCipheriv, createDecipheriv, hkdfSync } = 
 const { render, rss, sections, statuses, articleUrl, articleShareAddress, articleVideos, articleAudios, articleLinks, rich, safeUrl, stylesheetVersion, appVersion, editorVersion } = require('./pages.cjs');
 const { createTeam } = require('./team.cjs');
 const { createComments } = require('./comments.cjs');
+const { storyTypes, settlements } = require('./story-fields.cjs');
 const { createCommentAuth } = require('./comment-auth.cjs');
 const { createGoogleCommentAuth } = require('./comment-google.cjs');
 const original = require('./original.json');
@@ -38,6 +39,11 @@ const comments = createComments({
   local, enabled: team.enabled, key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'),
   repoApi, gh, serviceToken: team.serviceToken,
 });
+const editorial = createComments({
+  local, enabled: team.enabled, key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'),
+  repoApi, gh, serviceToken: team.serviceToken, store: 'editorial-queue',
+});
+const communityPaths = ['/o-topos-mas', '/oikismoi/stavrodromi', '/oikismoi/mavrada', '/istoria-politismos'];
 const commentAuth = createCommentAuth({
   key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'), secure, comments,
   apiKey: process.env.STAVRODROMIO_BREVO_API_KEY, sender: process.env.STAVRODROMIO_COMMENT_SENDER,
@@ -70,6 +76,7 @@ let cache = { state: publicSnapshot, until: 0 };
 let pending;
 const publicCacheHeaders = { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=30' };
 const hash = value => createHash('sha256').update(JSON.stringify(value ?? null)).digest('hex');
+const queueLocked = item => item.publishing?.until > Date.now();
 const validId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,95}$/.test(value);
 const failure = (status, message) => Object.assign(new Error(message), { status });
 const known = (obj, key) => typeof key === 'string' && Object.hasOwn(obj, key);
@@ -78,6 +85,11 @@ const merged = state => {
   for (const [id, item] of Object.entries(state.articles)) {
     all[id] = { ...all[id], ...item, id };
     if (item.blocks) all[id].body = rich(item.blocks);
+  }
+  const literaryEntry = all['keimeno-acfea1f46f7006f0'];
+  if (literaryEntry && literaryEntry.storyType === undefined) {
+    literaryEntry.storyType = 'literature';
+    literaryEntry.settlement ??= 'stavrodromi';
   }
   return all;
 };
@@ -346,7 +358,7 @@ function orderedMedia(order, existing, added) {
     Number.isInteger(item) ? added[item] : knownSources.has(item) ? item : null) : [];
   return [...new Set([...requested.filter(Boolean), ...existing, ...added])];
 }
-function articleInput(input, existing, uploads, id) {
+function articleInput(input, existing, uploads, id, draft = false) {
   const { image, poster, posters = [], gallery, videos, audios = [], appendVideos } = uploads;
   const title = field(input.title, 240, true);
   if (!known(sections, input.category)) throw failure(400, 'Διάλεξε ενότητα.');
@@ -392,6 +404,14 @@ function articleInput(input, existing, uploads, id) {
     heroVideo: !!firstVideo && (input.heroVideo ?? existing?.heroVideo) === true,
     sections: existing?.sections[0] === input.category ? existing.sections : [input.category],
     hero: input.hero === true, alt: field(input.alt, 300), caption: field(input.caption, 500) };
+  for (const [key, values] of [['storyType', storyTypes], ['settlement', settlements]]) {
+    const value = input[key] ?? existing?.[key] ?? '';
+    if (value !== '' && !known(values, value)) throw failure(400, 'Έλεγξε το είδος και τον οικισμό.');
+    if (input[key] !== undefined || existing?.[key]) fields[key] = value;
+  }
+  for (const [key, max] of [['byline', 120], ['period', 80]]) {
+    if (input[key] !== undefined) fields[key] = field(input[key], max);
+  }
   if (input.blocks !== undefined) {
     if (!Array.isArray(input.blocks) || JSON.stringify(input.blocks).length > 300000) throw failure(400, 'Το κείμενο ξεπερνά το όριο.');
     fields.blocks = input.blocks;
@@ -403,7 +423,7 @@ function articleInput(input, existing, uploads, id) {
   const hasAudio = allAudios.length > 0;
   const hasLinks = videoLinks.length > 0;
   const hasMedia = hasVideo || hasAudio || hasLinks;
-  if (!hasBody && !fields.deck && !hasPhotos && !hasMedia) {
+  if (!draft && !hasBody && !fields.deck && !hasPhotos && !hasMedia) {
     throw failure(400, 'Πρόσθεσε κείμενο, φωτογραφία, βίντεο, ήχο ή σύνδεσμο για να δημοσιεύσεις.');
   }
   if (!hasBody && !fields.deck && fields.image && !photos.length && !hasMedia) fields.hero = true;
@@ -574,10 +594,10 @@ async function admin(req, res, p, origin) {
   }
   const token = owner ? session.token : await team.serviceToken();
   const currentUser = state => owner ? session.user : team.requireMember(state, session.user.id);
-  const articleData = (input, existing, uploads, id, state) => {
+  const articleData = (input, existing, uploads, id, state, draft = false) => {
     const user = currentUser(state);
     const data = user.role === 'owner' ? input : { ...input, author: existing ? existing.author : user.name };
-    return articleInput(data, existing, uploads, id);
+    return articleInput(data, existing, uploads, id, draft);
   };
   if (p === 'state' && !post) {
     const state = await adminState(token);
@@ -596,12 +616,52 @@ async function admin(req, res, p, origin) {
     const { id } = await requestBody(req, 1024);
     return js(res, 200, { items: await comments.remove(id) });
   }
+  if (p === 'editorial-queue') {
+    if (!editorial.enabled) throw failure(503, 'Οι ιδιωτικές υποβολές δεν είναι διαθέσιμες.');
+    const state = await adminState(token);
+    currentUser(state);
+    if (post) {
+      const { id, queueRev } = await requestBody(req, 1024);
+      if (!/^[a-f0-9]{32}$/.test(id)) throw failure(400, 'Μη έγκυρη υποβολή.');
+      await editorial.mutate(items => {
+        const item = items.find(item => item.id === id);
+        if (!item) return items;
+        if ((!known(state.articles, 'keimeno-' + id) && queueLocked(item)) || hash(item.fields) !== queueRev) {
+          throw failure(409, 'Η υποβολή έχει αλλάξει. Ανανέωσε τη λίστα.');
+        }
+        return items.filter(item => item.id !== id);
+      });
+    }
+    const items = (await editorial.list()).map(item => ({
+      id: item.id, kind: item.kind, created: item.created, queueRev: hash(item.fields),
+      fields: { ...item.fields, body: rich(item.fields.blocks || []) },
+      published: known(state.articles, 'keimeno-' + item.id), publishing: queueLocked(item),
+    }));
+    return js(res, 200, { items });
+  }
   if (!post) throw failure(404, 'Η διεύθυνση δεν βρέθηκε.');
   if (p === 'stage-media') {
     if (!owner) currentUser(await adminState(token));
     return js(res, 200, await stageMedia(req, token, session));
   }
-  const input = await requestBody(req, p === 'article' || p === 'preview' ? 29 * 1024 * 1024 : undefined);
+  const input = await requestBody(req, p === 'article' || p === 'preview' ? 29 * 1024 * 1024 : p === 'draft' ? 360000 : undefined);
+  if (p === 'draft') {
+    if (!editorial.enabled) throw failure(503, 'Τα πρόχειρα δεν είναι διαθέσιμα.');
+    if (input.id) throw failure(400, 'Τα πρόχειρα αφορούν νέες δημοσιεύσεις.');
+    const state = await adminState(token);
+    const id = input.queueId || randomBytes(16).toString('hex');
+    if (!/^[a-f0-9]{32}$/.test(id)) throw failure(400, 'Μη έγκυρο πρόχειρο.');
+    const { fields } = articleData(input, null, articleUploads({}), id, state, true);
+    const queueRev = hash(fields);
+    await editorial.mutate(items => {
+      const item = items.find(item => item.id === id);
+      if (input.queueId && (!item || queueLocked(item) || hash(item.fields) !== input.queueRev)) throw failure(409, 'Το πρόχειρο έχει αλλάξει. Ανανέωσε τη λίστα.');
+      if (known(state.articles, 'keimeno-' + id)) throw failure(409, 'Το κείμενο έχει ήδη δημοσιευτεί.');
+      return [...items.filter(item => item.id !== id), { ...item, kind: item?.kind || 'draft', id,
+        created: item?.created || new Date().toISOString(), fields }];
+    });
+    return js(res, 200, { id, queueRev });
+  }
   if (p === 'article' || p === 'preview') {
     const used = [];
     const uploads = p === 'preview' && input.previewMedia
@@ -614,7 +674,9 @@ async function admin(req, res, p, origin) {
           return file;
         })
         : articleUploads(input);
-    const id = input.id || 'keimeno-' + randomBytes(8).toString('hex');
+    const queueId = input.queueId;
+    if (queueId && (!editorial.enabled || !/^[a-f0-9]{32}$/.test(queueId) || input.id)) throw failure(400, 'Μη έγκυρη υποβολή.');
+    const id = input.id || 'keimeno-' + (queueId || randomBytes(8).toString('hex'));
     if (!validId(id)) throw failure(400, 'Μη έγκυρη διεύθυνση άρθρου.');
     if (p === 'preview') {
       const state = await adminState(token);
@@ -628,7 +690,15 @@ async function admin(req, res, p, origin) {
       }
       return html(res, 200, render('article', { origin, article: item, all: {}, preview: true }), { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
-    const state = await save(token, state => {
+    const claim = queueId && { key: randomBytes(16).toString('hex'), until: Date.now() + 10 * 60_000 };
+    if (claim) await editorial.mutate(items => {
+      const queued = items.find(item => item.id === queueId);
+      if (!queued || queueLocked(queued) || hash(queued.fields) !== input.queueRev) {
+        throw failure(409, 'Η υποβολή έχει αλλάξει. Ανανέωσε τη λίστα.');
+      }
+      return items.map(item => item === queued ? { ...item, publishing: claim } : item);
+    });
+    const publish = () => save(token, state => {
       const all = merged(state);
       const existing = known(all, id) ? all[id] : null;
       if (input.id && (!existing || input.rev !== hash(state.articles[id]))) throw failure(409, 'Το άρθρο έχει ήδη αλλάξει. Άνοιξέ το ξανά.');
@@ -639,6 +709,17 @@ async function admin(req, res, p, origin) {
       return { ...state, articles: { ...state.articles, [id]: { ...state.articles[id], ...fields } },
         featured: input.featured ? id : state.featured === id ? null : state.featured };
     }, 'Publish article: ' + id, uploads.files);
+    let state;
+    try {
+      state = await publish();
+    } finally {
+      if (claim) await editorial.mutate(items => items.flatMap(item => {
+        if (item.id !== queueId || item.publishing?.key !== claim.key) return [item];
+        return state ? [] : [{ ...item, publishing: undefined }];
+      })).catch(() => {
+        console.warn('Editorial queue claim could not be cleared');
+      });
+    }
     for (const uploadId of used) session.uploads.delete(uploadId);
     return js(res, 200, { ...dashboard(state, currentUser(state)), id, path: articleUrl(id) });
   }
@@ -785,6 +866,29 @@ const route = async (req, res) => {
     const url = new URL(req.url, origin);
     try { p = decodeURIComponent(url.pathname); }
     catch { throw failure(400, 'Μη έγκυρη διεύθυνση.'); }
+    if (p === '/api/story-submissions') {
+      if (req.method !== 'POST') return js(res, 405, { error: 'Μη επιτρεπτό αίτημα.' }, { Allow: 'POST' });
+      if (req.headers.origin !== origin) throw failure(403, 'Μη επιτρεπτή προέλευση.');
+      if (!editorial.enabled) throw failure(503, 'Η φόρμα υποβολής δεν είναι διαθέσιμη.');
+      const input = await requestBody(req, 100000);
+      if (input.consent !== 'yes' || input.website || !/^[a-f0-9]{32}$/.test(input.id) ||
+          !known(storyTypes, input.storyType) || !known(settlements, input.settlement)) {
+        throw failure(400, 'Συμπλήρωσε το είδος, τον οικισμό και τη συγκατάθεση.');
+      }
+      const address = process.env.RENDER ? (req.headers['x-forwarded-for'] || '').split(',').at(-1).trim() : req.socket.remoteAddress;
+      editorial.limit(address);
+      const created = new Date().toISOString();
+      const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Athens' }).format(new Date(created));
+      const blocks = field(input.body, 12000, true).replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/)
+        .map(paragraph => ({ tag: 'p', children: paragraph.split('\n').flatMap((line, index) =>
+          index ? [{ tag: 'br' }, line] : [line]) }));
+      const fields = { title: field(input.title, 240, true), byline: field(input.byline, 120, true),
+        period: field(input.period, 80), storyType: input.storyType, settlement: input.settlement,
+        sections: ['istories'], date: localDate, blocks };
+      await editorial.mutate(items => items.some(item => item.id === input.id) ? items :
+        [...items, { id: input.id, created, consentAt: created, kind: 'submission', fields }]);
+      return js(res, 201, { ok: true });
+    }
     if (p === '/api/weather/stavrodromi') {
       if (req.method !== 'GET') return js(res, 405, { error:'Μη επιτρεπτό αίτημα.' }, { Allow:'GET' });
       try {
@@ -920,7 +1024,9 @@ const route = async (req, res) => {
       }
       return respond(res, 404, 'Not found', 'text/plain; charset=utf-8');
     }
-    if (p === '/admin') return html(res, 200, render('admin', { origin, local, teamEnabled: team.enabled, rememberLogin: !!sessionCookieKey, commentsEnabled: comments.enabled }), { 'Cache-Control': 'no-store' });
+    if (p === '/admin') return html(res, 200, render('admin', { origin, local, teamEnabled: team.enabled, rememberLogin: !!sessionCookieKey, commentsEnabled: comments.enabled, storyEnabled: editorial.enabled }), { 'Cache-Control': 'no-store' });
+    if (p === '/steilte-istoria') return html(res, 200, render('submit-story', { origin, p, storyEnabled: editorial.enabled }));
+    if (communityPaths.includes(p)) return html(res, 200, render('community', { origin, p }), publicCacheHeaders);
     if (p === '/egkatastasi') return html(res, 200, render('install', { origin }), publicCacheHeaders);
     const informationName = /^\/(sxetika|epikoinonia)\.html$/.exec(p)?.[1]
       || /^\/afieroma\/(history|laografia|autodioikisi)$/.exec(p)?.[1];
@@ -936,7 +1042,7 @@ const route = async (req, res) => {
     }
     if (p === '/sitemap.xml') {
       const paths = ['/', '/arxeio', '/paratiritirio', '/egkatastasi', '/sxetika.html', '/epikoinonia.html',
-        ...Object.keys(sections).map(key => '/' + key + '.html'),
+        ...Object.keys(sections).map(key => '/' + key + '.html'), ...communityPaths,
         '/afieroma/history', '/afieroma/laografia', '/afieroma/autodioikisi',
         ...Object.keys(all).filter(id => !all[id].archived).map(articleUrl)];
       const urls = paths.map(path => '<url><loc>' + origin + path + '</loc></url>').join('');
@@ -945,8 +1051,14 @@ const route = async (req, res) => {
     const params = { origin, all, state, p, newsletterAction, readerBackend };
     if (p === '/') return html(res, 200, render('home', params), publicCacheHeaders);
     if (p === '/paratiritirio') return html(res, 200, render('issues', params), publicCacheHeaders);
-    const category = /^\/(reportaz|history|laografia|autodioikisi)\.html$/.exec(p)?.[1];
-    if (category || p === '/arxeio') return html(res, 200, render('archive', { ...params, category, q: (url.searchParams.get('q') || '').slice(0, 100) }), publicCacheHeaders);
+    const category = /^\/(reportaz|history|laografia|autodioikisi|istories)\.html$/.exec(p)?.[1];
+    if (category || p === '/arxeio') {
+      const settlement = url.searchParams.get('oikismos');
+      const storyType = url.searchParams.get('eidos');
+      return html(res, 200, render('archive', { ...params, category, q: (url.searchParams.get('q') || '').slice(0, 100),
+        settlement: known(settlements, settlement) ? settlement : '', storyType: known(storyTypes, storyType) ? storyType : '',
+      }), publicCacheHeaders);
+    }
     if (known(all, id)) return html(res, 200, render('article', { ...params, article: all[id],
       commentsEnabled: comments.enabled, commentAccounts, commentEmail: commentAuth.enabled,
       commentGoogle: googleCommentAuth.enabled }), publicCacheHeaders);
@@ -956,7 +1068,7 @@ const route = async (req, res) => {
     const status = error.status || 500;
     if (status >= 500 && !error.status) console.error('Request failed:', error.name, error.code || '');
     const message = error.status ? error.message : 'Παρουσιάστηκε πρόβλημα. Δοκίμασε ξανά.';
-    if (p.startsWith('/api/admin/') || p.startsWith('/api/comments/')) return js(res, status, { error: message });
+    if (p.startsWith('/api/admin/') || p.startsWith('/api/comments/') || p === '/api/story-submissions') return js(res, status, { error: message });
     return html(res, status, render('missing', { origin }));
   }
 };

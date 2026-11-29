@@ -4,13 +4,14 @@ const fs = require('node:fs');
 const { createCipheriv, createDecipheriv, hkdfSync, randomBytes } = require('node:crypto');
 
 const branch = 'stavrodromio-comments';
-const filename = '/contents/comments.enc';
-const context = Buffer.from('stavrodromio-comments-v1');
 const idPattern = /^[0-9a-f]{32}$/;
 const interval = 10 * 60 * 1000;
 const error = (status, message) => Object.assign(new Error(message), { status });
 
-function createComments({ local, key, enabled, repoApi, gh, serviceToken }) {
+function createComments({ local, key, enabled, repoApi, gh, serviceToken, store = 'comments' }) {
+  const filename = '/contents/' + store + '.enc';
+  const context = Buffer.from('stavrodromio-' + store + '-v1');
+  const localFile = local + '.' + store;
   const secret = key && Buffer.from(hkdfSync('sha256', key, '', context, 32));
   const limitByAddress = new Map();
   let cached;
@@ -35,7 +36,7 @@ function createComments({ local, key, enabled, repoApi, gh, serviceToken }) {
 
   async function load(token) {
     if (local) {
-      try { return { items: open(fs.readFileSync(local + '.comments', 'utf8')) }; }
+      try { return { items: open(fs.readFileSync(localFile, 'utf8')) }; }
       catch (cause) { if (cause.code === 'ENOENT') return { items: [] }; throw cause; }
     }
     try {
@@ -70,15 +71,15 @@ function createComments({ local, key, enabled, repoApi, gh, serviceToken }) {
       const next = change(items);
       if (next === items) return remember(items);
       const data = seal(next);
-      if (data.length > 750000) throw error(503, 'Ο χώρος για σχόλια έχει γεμίσει προσωρινά.');
+      if (data.length > 750000) throw error(503, 'Ο διαθέσιμος χώρος αποθήκευσης έχει γεμίσει προσωρινά.');
       if (local) {
-        fs.writeFileSync(local + '.comments.tmp', data, { mode: 0o600 });
-        fs.renameSync(local + '.comments.tmp', local + '.comments');
+        fs.writeFileSync(localFile + '.tmp', data, { mode: 0o600 });
+        fs.renameSync(localFile + '.tmp', localFile);
         return remember(next);
       }
       try {
         await gh(repoApi + filename, token, 'PUT', {
-          branch, sha, message: 'Update comment storage', content: Buffer.from(data).toString('base64'),
+          branch, sha, message: 'Update ' + store + ' storage', content: Buffer.from(data).toString('base64'),
         });
         // A different request may have committed again while this response was in transit.
         cached = undefined;
@@ -103,7 +104,7 @@ function createComments({ local, key, enabled, repoApi, gh, serviceToken }) {
     }
     const global = limitByAddress.get(null) || { count: 0, until: now + interval };
     const visitor = limitByAddress.get(address) || { count: 0, until: now + interval };
-    if (global.count >= 60 || visitor.count >= 5) throw error(429, 'Περίμενε λίγα λεπτά πριν στείλεις άλλο σχόλιο.');
+    if (global.count >= 60 || visitor.count >= 5) throw error(429, 'Περίμενε λίγα λεπτά πριν στείλεις άλλη υποβολή.');
     global.count++;
     visitor.count++;
     limitByAddress.set(null, global);
@@ -142,7 +143,7 @@ function createComments({ local, key, enabled, repoApi, gh, serviceToken }) {
       .map(({ name, body, created }) => ({ name, body, created }));
   }
 
-  return { enabled: !!(enabled && secret), submit, register,
+  return { enabled: !!(enabled && secret), submit, register, list, mutate, limit,
     member: async id => (await list()).find(item => item.id === id && item.kind === 'member'),
     moderationList: async () => (await list()).filter(item => item.article),
     remove: async id => (await remove(id)).filter(item => item.article),

@@ -479,7 +479,9 @@ mediaLink.addEventListener('keydown', event => {
 $('media-link-save').addEventListener('click', event => run(async () => saveMediaLink(), event.currentTarget));
 form.elements.image.addEventListener('change', updateCoverRow);
 form.elements.hero.addEventListener('change', updateMediaActions);
-function openArticle(item = null) {
+let queuedArticle = null;
+function openArticle(item = null, queued = null) {
+  queuedArticle = queued;
   selected = item;
   form.reset();
   uploadNotice('');
@@ -492,8 +494,8 @@ function openArticle(item = null) {
   mediaObjectUrls.clear();
   capturedPosters.clear();
   coverVideo = item?.heroVideo === true;
-  for (const key of ['title','summary','author','deck','image','alt','caption']) form.elements[key].value = item?.[key] ?? '';
-  if (!item) form.elements.author.value = state.user.name;
+  for (const key of ['title','summary','author','deck','image','alt','caption','storyType','settlement','byline','period']) form.elements[key].value = item?.[key] ?? '';
+  if (!item?.author) form.elements.author.value = state.user.name;
   form.elements.author.readOnly = state.user.role !== 'owner';
   form.elements.category.value = item?.sections[0] || 'reportaz';
   form.elements.date.value = item?.date || today();
@@ -504,7 +506,8 @@ function openArticle(item = null) {
   editor.innerHTML = item?.body || '';
   initialHtml = editor.innerHTML;
   $('edit-title').textContent = item ? 'Επεξεργασία άρθρου' : 'Νέο άρθρο';
-  $('publish').textContent = item ? 'Αποθήκευση αλλαγών' : 'Δημοσίευση';
+  $('publish').textContent = queued?.kind === 'submission' ? 'Έγκριση και δημοσίευση' : item?.id ? 'Αποθήκευση αλλαγών' : 'Δημοσίευση';
+  if ($('save-draft')) $('save-draft').hidden = !!item?.id;
   dirty = false;
   articles();
 }
@@ -586,10 +589,12 @@ function payload() {
   if (removed.some(row => (row.kind === 'cover' || row.kind === 'gallery') && row.src === data.image.trim())) data.image = '';
   data.id = selected?.id;
   data.rev = selected?.rev;
+  data.queueId = queuedArticle?.id;
+  data.queueRev = queuedArticle?.queueRev;
   data.hero = fields.hero.checked;
   data.heroVideo = coverVideo && active.some(row => row.kind === 'videos');
   data.featured = fields.featured.checked;
-  if (!selected || editor.innerHTML !== initialHtml) data.blocks = Array.from(editor.childNodes).flatMap(blocks);
+  if (!selected?.id || editor.innerHTML !== initialHtml) data.blocks = Array.from(editor.childNodes).flatMap(blocks);
   const filesFor = kind => mediaRows.filter(row => row.kind === kind && row.file && !row.removed).map(row => row.file);
   const [cover] = filesFor('cover');
   const gallery = filesFor('gallery');
@@ -935,6 +940,60 @@ $('preview').addEventListener('click', event => {
   }, event.currentTarget);
 });
 $('close-preview').addEventListener('click', () => dialog.close());
+const editorialQueue = $('editorial-queue');
+if (editorialQueue) {
+  const status = $('editorial-status');
+  function showQueue(items) {
+    status.textContent = items.length ? '' : 'Δεν υπάρχουν εκκρεμείς υποβολές ή πρόχειρα.';
+    $('editorial-list').replaceChildren(...items.map(item => {
+      const row = document.createElement('li');
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = (item.kind === 'submission' ? 'Υποβολή · ' : 'Πρόχειρο · ') + item.fields.title;
+      open.disabled = item.published || item.publishing;
+      open.addEventListener('click', () => {
+        if (busy || !confirmChange()) return;
+        openArticle(item.fields, item);
+        form.elements.title.focus();
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'secondary';
+      remove.disabled = item.publishing && !item.published;
+      remove.textContent = item.kind === 'submission' && !item.published ? 'Απόρριψη' : 'Αφαίρεση από τη λίστα';
+      remove.addEventListener('click', () => {
+        if (!window.confirm('Να αφαιρεθεί αυτό το κείμενο από τη λίστα;')) return;
+        run(async () => {
+          const data = await api('editorial-queue', { id: item.id, queueRev: item.queueRev });
+          if (queuedArticle?.id === item.id) openArticle();
+          showQueue(data.items);
+        }, remove);
+      });
+      row.append(open, remove);
+      return row;
+    }));
+  }
+  const refresh = async () => {
+    status.textContent = 'Φόρτωση…';
+    try { showQueue((await api('editorial-queue')).items); }
+    catch (error) { status.textContent = error.message; }
+  };
+  editorialQueue.addEventListener('toggle', () => { if (editorialQueue.open) void refresh(); });
+  $('refresh-editorial').addEventListener('click', refresh);
+  $('save-draft').addEventListener('click', event => {
+    if (!form.reportValidity()) return;
+    run(async () => {
+      const { data, files } = payload();
+      if (files.cover || files.gallery.length || files.videos.length || files.audios.length) {
+        throw Error('Για αποθήκευση πρόχειρου αφαίρεσε τα τοπικά αρχεία. Μπορείς να τα προσθέσεις ξανά στη δημοσίευση.');
+      }
+      queuedArticle = { ...queuedArticle, kind: queuedArticle?.kind || 'draft', ...await api('draft', data) };
+      dirty = false;
+      feedback('Το πρόχειρο αποθηκεύτηκε.');
+      if (editorialQueue.open) await refresh();
+    }, event.currentTarget);
+  });
+}
 dialog.addEventListener('close', () => {
   $('preview-frame').removeAttribute('srcdoc');
   clearPreview();
@@ -955,6 +1014,7 @@ form.addEventListener('submit', event => {
       for (const control of controls) control.inert = false;
     }
     openArticle(state.articles.find(a => a.id === state.id));
+    if (editorialQueue?.open) $('refresh-editorial').click();
     updateIssues(selectedIssue);
     uploadNotice('Το άρθρο αποθηκεύτηκε.');
     feedback('Το άρθρο αποθηκεύτηκε. ');

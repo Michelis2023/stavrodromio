@@ -7,16 +7,20 @@ const stylesheetVersion = assetVersion('site.css');
 const editorVersion = assetVersion('editor.js');
 const appVersion = assetVersion('app.js');
 (function pages(module) {
-const name = 'Σταυροδρόμι Κοινότητα';
+const { storyTypes, settlements } = require('./story-fields.cjs');
+const name = 'Σταυροδρόμι & Μαυράδα';
+const subtitle = 'Κοινότητα Σταυροδρομίου · Δήμος Γορτυνίας';
+const tagline = 'Ο τόπος μας, οι άνθρωποί μας, η ιστορία μας.';
 const fallbackImage = '/og-image.png';
 const socialBrandVersion = '3';
 const sharePageVersion = '2';
-const about = 'Ιστορία, μνήμη και ανεξάρτητο ρεπορτάζ για το Σταυροδρόμι Γορτυνίας.';
+const about = 'Ιστορία, μνήμη και ανεξάρτητο ρεπορτάζ για το Σταυροδρόμι και τη Μαυράδα Γορτυνίας.';
 const sections = {
   reportaz: ['Ρεπορτάζ & Παρεμβάσεις','Έργα, αποφάσεις και ερωτήματα για την κοινότητα.'],
   history: ['Ιστορία & Μνήμη','Τεκμήρια, μαρτυρίες και η διαδρομή του χωριού.'],
   laografia: ['Λαογραφία & Πολιτισμός','Έθιμα, λέξεις και μνήμες της καθημερινής ζωής.'],
   autodioikisi: ['Αυτοδιοίκηση & Κοινωνία','Υποθέσεις της κοινότητας και η εξέλιξή τους.'],
+  istories: ['Ιστορίες του τόπου μας','Αναμνήσεις, μαρτυρίες, παραδόσεις και λογοτεχνικά κείμενα.'],
 };
 const statuses = { pending:'Χωρίς απάντηση', tracking:'Σε παρακολούθηση', answered:'Απαντήθηκε' };
 const link = id => '/' + id + '.html';
@@ -99,7 +103,7 @@ function socialTags({ origin, url, canonical = url, title, summary, image, image
   const imageExtension = /\.(jpe?g|png|webp)$/i.exec(shareImage.pathname)?.[1].toLowerCase();
   const imageType = imageExtension === 'jpg' ? 'jpeg' : imageExtension;
   return `<link rel="canonical" href="${e(canonical)}"><meta property="og:type" content="${article ? 'article' : 'website'}">
-  <meta property="og:locale" content="el_GR"><meta property="og:site_name" content="${name}"><meta property="og:url" content="${e(url)}">
+  <meta property="og:locale" content="el_GR"><meta property="og:site_name" content="${e(name)}"><meta property="og:url" content="${e(url)}">
   <meta property="og:title" content="${e(cardTitle)}"><meta property="og:description" content="${e(summary)}">
   <meta property="og:image" content="${e(shareImage.href)}"><meta property="og:image:secure_url" content="${e(shareImage.href)}">
   ${imageType ? `<meta property="og:image:type" content="image/${imageType}">` : ''}
@@ -116,18 +120,24 @@ function brandIcons(origin = '') {
   <link rel="apple-touch-icon" href="${e(origin + '/app-192.png' + version)}">`;
 }
 function layout(body, { origin, p = '/', title, summary = about, image, imageAlt, article = false, privatePage = false, admin = false, shareUrl }) {
-  const activePath = p.startsWith('/afieroma/') ? link(p.split('/').at(-1)) : p;
-  const nav = [['/','Αρχική'], ['/reportaz.html','Ρεπορτάζ'], ['/history.html','Ιστορία & Μνήμη'],
-    ['/laografia.html','Λαογραφία'], ['/autodioikisi.html','Αυτοδιοίκηση'], ['/paratiritirio','Παρατηρητήριο'], ['/egkatastasi','Εφαρμογή']];
+  const nav = [
+    ['/','Αρχική', /^\/$/],
+    ['/o-topos-mas','Ο τόπος μας', /^\/(?:o-topos-mas|oikismoi\/|sxetika\.html)/],
+    ['/reportaz.html','Ενημέρωση', /^\/reportaz\.html$/],
+    ['/istoria-politismos','Ιστορία & Πολιτισμός', /^\/(?:istoria-politismos|history\.html|laografia\.html|afieroma\/(?:history|laografia))/],
+    ['/istories.html','Ιστορίες του τόπου μας', /^\/(?:istories\.html|steilte-istoria)$/],
+    ['/autodioikisi.html','Αυτοδιοίκηση', /^\/(?:autodioikisi\.html|paratiritirio|afieroma\/autodioikisi)$/],
+    ['/epikoinonia.html','Επικοινωνία', /^\/epikoinonia\.html$/],
+  ];
   return `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${e(title ? title + ' | ' + name : name)}</title><meta name="description" content="${e(summary)}">
   ${privatePage ? '<meta name="robots" content="noindex,nofollow">' :
   socialTags({ origin, url: shareUrl || origin + p, canonical: origin + p, title, summary, image, imageAlt, article }) +
-  `<link rel="alternate" type="application/rss+xml" title="${name}" href="${e(origin + '/rss.xml')}">`}
+  `<link rel="alternate" type="application/rss+xml" title="${e(name)}" href="${e(origin + '/rss.xml')}">`}
   ${!privatePage && p === '/' ? '<meta name="follow.it-verification-code" content="5rdQ8QEkX7UtSejdpg4p"/>' : ''}
   <meta name="theme-color" content="#243f32"><link rel="manifest" href="/app.webmanifest">${brandIcons()}
   <link rel="stylesheet" href="/site.css?v=${stylesheetVersion}"></head><body><a class="skip" href="#main">Μετάβαση στο περιεχόμενο</a>
-  <header class="mast"><div class="utility"><div class="wrap">Γορτυνία · Αρκαδία <a href="/epikoinonia.html">Επικοινωνία</a></div></div>
+  <header class="mast">
   <div class="brand wrap"><a href="/" class="wordmark">
   <svg class="wordmark-emblem" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true" focusable="false">
     <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -138,10 +148,10 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
       <path d="M37 46c-7 5 6 7 3 13"/>
     </g>
   </svg>
-  <span class="wordmark-copy">Σταυροδρόμι<span class="wordmark-label">ΚΟΙΝΟΤΗΤΑ</span></span></a>
-  <p>Ιστορία, μνήμη και δημόσιος λόγος<br>για ένα χωριό της Γορτυνίας</p></div>
-  <nav class="nav" aria-label="Κύριο μενού"><div class="wrap">${nav.map(([href,label]) =>
-    `<a href="${href}"${activePath === href ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}${!privatePage ? '<a class="nav-search" href="/arxeio#q">Αναζήτηση</a>' : ''}</div></nav></header>
+  <span class="wordmark-copy">${e(name)}<span class="wordmark-label">${e(subtitle)}</span></span></a>
+  <p>${e(tagline)}</p></div>
+  <nav class="nav" aria-label="Κύριο μενού"><div class="wrap">${nav.map(([href,label,paths]) =>
+    `<a href="${href}"${paths.test(p) ? (href === p ? ' aria-current="page"' : ' aria-current="location"') : ''}>${e(label)}</a>`).join('')}${!privatePage ? '<a class="nav-search" href="/arxeio#q">Αναζήτηση</a>' : ''}</div></nav></header>
   ${p === '/' && !privatePage ? `<aside class="village-weather" aria-label="Καιρός στο Σταυροδρόμι Γορτυνίας">
     <div class="wrap village-weather-inner">
       <span class="village-weather-title">Καιρός στο Σταυροδρόμι</span>
@@ -150,7 +160,7 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
     </div>
   </aside>` : ''}
   <main class="wrap main" id="main">${body}</main>
-  <footer class="footer"><div class="wrap"><div><strong>${name}</strong><p>Ανεξάρτητος χώρος καταγραφής για το Σταυροδρόμι Γορτυνίας.</p></div>
+  <footer class="footer"><div class="wrap"><div><strong>${e(name)}</strong><p>Ανεξάρτητη ιστοσελίδα για το Σταυροδρόμι και τη Μαυράδα Γορτυνίας.</p></div>
   <div><a href="/sxetika.html#to-chorio">Το χωριό και ο ιστότοπος</a><a href="/epikoinonia.html">Επικοινωνία</a><a href="/arxeio">Αρχείο</a><a href="/egkatastasi">Εγκατάσταση εφαρμογής</a><a href="/admin">Διαχείριση</a></div></div></footer>
   <script src="/app.js?v=${appVersion}" defer></script>
   ${admin ? `<script src="/editor.js?v=${editorVersion}" defer></script>` : ''}</body></html>`;
@@ -211,7 +221,7 @@ function renderShare(origin, articleOrigin, item, image) {
   const summary = articleDescription(item);
   const imageAlt = item.image ? item.alt : image && !item.gallery?.length ? 'Καρέ του βίντεο' : '';
   return `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${e(title)} | ${name}</title>
+  <title>${e(title)} | ${e(name)}</title>
   <meta name="description" content="${e(summary)}">
   ${socialTags({ origin, url: origin + articleShareAddress(item), title, summary, image, imageAlt, article: true })}
   ${brandIcons(articleOrigin)}
@@ -222,7 +232,7 @@ function renderShare(origin, articleOrigin, item, image) {
   a{color:#202e25} img{display:block;width:100%;height:auto;border-radius:.3rem}
   .read{display:inline-block;background:#202e25;color:#fff;padding:.7rem 1rem;border-radius:.3rem}
   </style>
-  </head><body><main><a href="${e(articleOrigin + '/')}">${name}</a>
+  </head><body><main><a href="${e(articleOrigin + '/')}">${e(name)}</a>
   <h1>${e(title)}</h1>
   <img src="${e(socialImage(origin, image).href)}" alt="${e(imageAlt || '')}">
   <p>${e(summary)}</p><a class="read" href="${e(address)}">Διάβασε το άρθρο</a></main></body></html>`;
@@ -273,7 +283,8 @@ function articleSearchText(item) {
       const point = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
       return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : reference;
     });
-  return normalize([item.title, item.summary, body].join(' ').replace(/\s+/g, ' '));
+  return normalize([item.title, item.summary, item.byline, item.author, item.period,
+    settlements[item.settlement], storyTypes[item.storyType], body].join(' ').replace(/\s+/g, ' '));
 }
 
 const newsletter = action => action ? `<section class="panel newsletter" aria-labelledby="newsletter-heading">
@@ -308,19 +319,18 @@ function render(kind, params) {
     const items = sorted(all);
     const lead = all[state.featured] || items[0];
     const recent = items.filter(item => item.id !== lead.id).slice(0,6);
-    return layout(`<h1 class="sr-only">${name}</h1>
+    return layout(`<h1 class="sr-only">${e(name)}</h1>
       <section class="lead${thumbnail(lead) ? '' : ' lead-text'}">${thumbnail(lead) ? `<a class="lead-photo" href="${articleUrl(lead.id)}" tabindex="-1" aria-hidden="true">${cardPhoto(lead,true)}</a>` : ''}
       <div class="lead-copy"><div class="eyebrow">Κύριο θέμα · ${e(label(lead))}</div><h2><a href="${articleUrl(lead.id)}">${e(lead.title)}</a></h2>
       <p>${e(lead.summary)}</p>${time(lead.date)}<a class="text-link" href="${articleUrl(lead.id)}">Διάβασε το άρθρο ↗</a></div></section>
       <section class="village-intro" aria-labelledby="village-intro-title">
         <div class="village-intro-copy">
-          <h2 id="village-intro-title">Γνωρίστε το Σταυροδρόμι</h2>
-          <p>Το Σταυροδρόμι, παλιότερα γνωστό ως Αλβάνιτσα, είναι χωριό της Γορτυνίας στην Αρκαδία. Εδώ συγκεντρώνουμε κείμενα και μαρτυρίες για την ιστορία και την καθημερινή ζωή του χωριού και παρακολουθούμε τα ζητήματα που απασχολούν τους κατοίκους του σήμερα.</p>
+          <h2 id="village-intro-title">Ο τόπος μας</h2>
+          <p>Γνωρίστε το Σταυροδρόμι και τη Μαυράδα μέσα από τα τοπωνύμια, τις παλιές μαρτυρίες και τα κείμενα για τη ζωή στην κοινότητα σήμερα.</p>
           <ul class="village-intro-links">
-            <li><a href="/sxetika.html#to-chorio">Οδηγός για το χωριό</a></li>
-            <li><a href="/afieroma/history">Ιστορία του χωριού</a></li>
-            <li><a href="/laografia.html">Λαογραφία και πολιτισμός</a></li>
-            <li><a href="/paratiritirio">Τοπικά ζητήματα</a></li>
+            <li><a href="/oikismoi/stavrodromi">Σταυροδρόμι</a></li>
+            <li><a href="/oikismoi/mavrada">Μαυράδα</a></li>
+            <li><a href="/steilte-istoria">Στείλτε μας την ιστορία σας</a></li>
           </ul>
         </div>
         <figure class="village-intro-photo">
@@ -348,16 +358,63 @@ function render(kind, params) {
       <section class="topics">${head('Θεματικές ενότητες')}<div class="topic-grid">${Object.entries(sections).map(([id,[title,desc]]) =>
         `<a href="${link(id)}"><h3>${e(title)}</h3><p>${e(desc)}</p></a>`).join('')}</div></section>`, { origin });
   }
+  if (kind === 'community') {
+    const pages = {
+      '/o-topos-mas': ['Ο τόπος μας', 'Οι δύο οικισμοί της Κοινότητας Σταυροδρομίου στη Γορτυνία.',
+        [['/oikismoi/stavrodromi', 'Σταυροδρόμι'], ['/oikismoi/mavrada', 'Μαυράδα']]],
+      '/oikismoi/stavrodromi': ['Σταυροδρόμι', 'Το Σταυροδρόμι, γνωστό στις παλιές πηγές ως Αλβάνιτσα, ανήκει στη Δημοτική Ενότητα Τροπαίων. Το 1927 μετονομάστηκε σε Σταυροδρόμι.',
+        [['/sxetika.html#to-chorio', 'Οδηγός για το χωριό'], ['/afieroma/history', 'Ιστορικό αφιέρωμα'], ['/arxeio?oikismos=stavrodromi', 'Κείμενα για το Σταυροδρόμι']]],
+      '/oikismoi/mavrada': ['Μαυράδα', 'Η Μαυράδα συνδέεται με το Σταυροδρόμι μέσα από τις μνήμες της κοινότητας. Στη ρεματιά της σώζονται η παλιά βρύση και τα ερείπια του νερόμυλου.',
+        [['/afieroma/laografia', 'Λαογραφικό αφιέρωμα'], ['/arxeio?oikismos=mavrada', 'Κείμενα για τη Μαυράδα'], ['/steilte-istoria', 'Στείλτε μας την ιστορία σας']]],
+      '/istoria-politismos': ['Ιστορία & Πολιτισμός', 'Ιστορικά τεκμήρια, τοπικά έθιμα και μνήμες από την καθημερινή ζωή.',
+        [['/history.html', 'Ιστορία & Μνήμη'], ['/laografia.html', 'Λαογραφία & Πολιτισμός'], ['/afieroma/history', 'Ιστορικό αφιέρωμα'], ['/afieroma/laografia', 'Λαογραφικό αφιέρωμα']]],
+    };
+    const [title, summary, links] = pages[p];
+    return layout(`${p.startsWith('/oikismoi/') ? '<p><a href="/o-topos-mas">← Ο τόπος μας</a></p>' : ''}
+      ${intro('', title, summary)}<div class="topic-grid">${links.map(([href, label]) =>
+        `<a href="${e(href)}"><h2>${e(label)}</h2></a>`).join('')}</div>`, { origin, p, title, summary });
+  }
+  if (kind === 'submit-story') {
+    const title = 'Στείλτε μας την ιστορία σας';
+    const summary = 'Μοιραστείτε μια ανάμνηση, μια μαρτυρία ή ένα κείμενο για το Σταυροδρόμι και τη Μαυράδα.';
+    return layout(`<p><a href="/istories.html">← Ιστορίες του τόπου μας</a></p>${intro('', title, summary)}
+      ${params.storyEnabled ? `<form class="panel narrow" id="story-submission" method="post" action="/api/story-submissions">
+        <label>Τίτλος <input name="title" maxlength="240" required></label>
+        <div class="form-grid"><label>Είδος κειμένου <select name="storyType" required><option value="">Επιλέξτε</option>${options(storyTypes)}</select></label>
+        <label>Οικισμός <select name="settlement" required><option value="">Επιλέξτε</option>${options(settlements)}</select></label></div>
+        <label>Όνομα ή ψευδώνυμο για δημοσίευση <input name="byline" maxlength="120" required></label>
+        <label>Χρονολογία ή περίοδος <input name="period" maxlength="80"></label>
+        <label>Η ιστορία σας <textarea name="body" rows="12" maxlength="12000" required></textarea></label>
+        <label hidden>Ιστότοπος <input name="website" tabindex="-1" autocomplete="off"></label>
+        <p id="story-privacy">Οι διαχειριστές θα διαβάσουν το κείμενο πριν αποφασίσουν αν θα δημοσιευτεί. Αποφύγετε τηλέφωνα, διευθύνσεις και ευαίσθητα στοιχεία τρίτων. Για διόρθωση ή ανάκληση, χρησιμοποιήστε τη σελίδα <a href="/epikoinonia.html">Επικοινωνία</a>.</p>
+        <label class="story-consent"><input type="checkbox" name="consent" value="yes" required aria-describedby="story-privacy"> Έχω δικαίωμα να υποβάλω το κείμενο και συμφωνώ να δημοσιευτεί μαζί με το όνομα ή ψευδώνυμο που έδωσα, μετά από έγκριση.</label>
+        <button type="submit">Αποστολή για έγκριση</button>
+        <p role="status" id="story-submission-status"></p>
+      </form>` : '<p>Η φόρμα υποβολής είναι προσωρινά μη διαθέσιμη. <a href="/epikoinonia.html">Επικοινωνήστε μαζί μας</a>.</p>'}`,
+      { origin, p, title, summary, privatePage: true });
+  }
   if (kind === 'archive') {
     const [title,summary] = sections[category] || ['Αρχείο κειμένων','Δημοσιεύσεις ανά ενότητα. Η αναζήτηση περιλαμβάνει και το κείμενο των άρθρων.'];
-    const searchSuffix = q ? '?' + new URLSearchParams({ q }) : '';
+    const { settlement, storyType } = params;
+    const filterFields = q ? { q } : {};
+    if (settlement) filterFields.oikismos = settlement;
+    if (storyType) filterFields.eidos = storyType;
+    const searchSuffix = Object.keys(filterFields).length ? '?' + new URLSearchParams(filterFields) : '';
     const query = normalize(q.replace(/\s+/g, ' '));
-    const items = sorted(all).filter(item => (!category || item.sections.includes(category)) &&
+    const items = sorted(all).filter(item => (!category || item.sections.includes(category) || (category === 'istories' && item.storyType)) &&
+      (!settlement || item.settlement === settlement || (settlement !== 'both' && item.settlement === 'both')) &&
+      (!storyType || item.storyType === storyType) &&
       (!query || articleSearchText(item).includes(query)));
+    const filter = (field, label, values, selected) => `<label>${label}<select name="${field}"><option value="">Όλα</option>
+      ${Object.entries(values).map(([value, caption]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${e(caption)}</option>`).join('')}</select></label>`;
     return layout(`${intro('Κείμενα',title,summary)}
+      ${category === 'istories' ? `<p><a class="text-link" href="${e((readerBackend || '') + '/steilte-istoria')}">Στείλτε μας την ιστορία σας ↗</a></p>` : ''}
       <form class="search" role="search" action="${e((readerBackend || '') + p)}"${readerBackend ? ' data-reader-search' : ''}><label class="sr-only" for="q">Αναζήτηση κειμένων</label>
-      <input id="q" name="q" type="search" maxlength="100" placeholder="Αναζήτηση κειμένων" value="${e(q)}"><button>Αναζήτηση</button></form>
-      ${q ? `<p class="search-summary">Αποτελέσματα για «${e(q)}» (${items.length}) · <a href="${e(p)}">Καθαρισμός αναζήτησης</a></p>` : ''}
+      <input id="q" name="q" type="search" maxlength="100" placeholder="Αναζήτηση κειμένων" value="${e(q)}">
+      ${readerBackend ? '' : filter('oikismos', 'Οικισμός', settlements, settlement)}
+      ${readerBackend || (category && category !== 'istories') ? (storyType ? `<input type="hidden" name="eidos" value="${e(storyType)}">` : '') : filter('eidos', 'Είδος ιστορίας', storyTypes, storyType)}
+      <button>Αναζήτηση</button></form>
+      ${q || settlement || storyType ? `<p class="search-summary">Αποτελέσματα${q ? ' για «' + e(q) + '»' : ''} (${items.length}) · <a href="${e(p)}">Καθαρισμός αναζήτησης</a></p>` : ''}
       ${readerBackend ? '<p class="search-summary" data-reader-search-status role="status" hidden></p>' : ''}
       <div class="filters">${[['','Όλα'],...Object.entries(sections).map(([key,[label]]) => [key,label])].map(([id,label]) =>
       `<a href="${e((id ? link(id) : '/arxeio') + searchSuffix)}"${(category || '') === id ? ' aria-current="page"' : ''}>${e(label)}</a>`).join('')}</div>
@@ -401,7 +458,9 @@ function render(kind, params) {
     const shareUrl = readerBackend ? origin + articleShareAddress(article) : '';
     const facebook = shareUrl ? 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl)
       : '/koinopoiisi/facebook/' + encodeURIComponent(article.id);
-    const related = sorted(all).filter(item => item.id !== article.id && item.sections.includes(article.sections[0])).slice(0,3);
+    const related = sorted(all).filter(item => item.id !== article.id &&
+      (item.sections.includes(article.sections[0]) || (article.storyType && (item.storyType === article.storyType ||
+        (article.settlement && item.storyType && item.settlement === article.settlement))))).slice(0,3);
     const coverImage = article.hero ? article.image || article.gallery?.[0] : '';
     const gallery = (article.gallery ?? []).filter(src => src !== coverImage);
     const poster = thumbnail(article);
@@ -416,8 +475,10 @@ function render(kind, params) {
     </div>`;
     return layout(`<article class="story"><header class="story-head"><a class="eyebrow" href="${link(article.sections[0])}">${e(label(article))}</a>
       <h1>${e(article.title)}</h1>${article.deck ? `<p class="deck">${e(article.deck)}</p>` : ''}
-      <p class="byline">${time(article.date)}${article.author ? ' · ' + e(article.author) : ''}${article.sourceLine ? ' · ' + e(article.sourceLine) : ''}
+      <p class="byline">${time(article.date)}${article.byline || article.author ? ' · ' + e(article.byline || article.author) : ''}${article.sourceLine ? ' · ' + e(article.sourceLine) : ''}
       ${article.updated ? `<br>Επικαιροποίηση ${time(article.updated)}` : ''}</p>
+      ${[storyTypes[article.storyType], settlements[article.settlement], article.period].some(Boolean)
+        ? `<p class="byline">${[storyTypes[article.storyType], settlements[article.settlement], article.period].filter(Boolean).map(e).join(' · ')}</p>` : ''}
       ${article.archived ? '<p class="notice">Προγενέστερη εκδοχή. <a href="/article-gortynias-parakampsi-lagkadia.html">Νεότερη δημοσίευση</a></p>' : ''}</header>
       ${coverImage ? `<figure class="hero-figure">${photo({ image: coverImage, alt: article.alt || 'Φωτογραφία εξωφύλλου' },true)}${article.caption ? '<figcaption>' + e(article.caption) + '</figcaption>' : ''}</figure>` : ''}
       ${leadVideo ? `<div class="article-media article-lead-video">${videoPlayer(leadVideo, 0)}</div>` : ''}
@@ -519,6 +580,11 @@ function render(kind, params) {
     ${teamEnabled ? '<button id="login-switch" class="secondary" type="button">Σύνδεση συνδιαχειριστή</button>' : ''}
     </section>
     <div id="desk" hidden><p id="editor-role"></p>
+    ${params.storyEnabled ? `<details id="editorial-queue" class="panel team-panel">
+      <summary>Υποβολές αναγνωστών και πρόχειρα</summary>
+      <button id="refresh-editorial" type="button" class="secondary">Ανανέωση λίστας</button>
+      <p id="editorial-status" role="status"></p><ul id="editorial-list" class="team-list"></ul>
+    </details>` : ''}
     ${commentsEnabled ? `<details id="moderation" class="panel team-panel">
       <summary>Έλεγχος σχολίων</summary>
       <button id="refresh-comments" type="button" class="secondary">Ανανέωση σχολίων</button>
@@ -552,6 +618,12 @@ function render(kind, params) {
     <div class="form-grid"><label>Κύρια ενότητα <select name="category">${options(sections)}</select></label>
     <label>Ημερομηνία <input type="date" name="date" required></label></div>
     <label>Συντάκτης <input name="author" maxlength="120"></label>
+    <div class="form-grid">
+      <label>Είδος ιστορίας <select name="storyType"><option value="">Χωρίς είδος ιστορίας</option>${options(storyTypes)}</select></label>
+      <label>Οικισμός <select name="settlement"><option value="">Χωρίς οικισμό</option>${options(settlements)}</select></label>
+      <label>Συγγραφέας ή αφηγητής <input name="byline" maxlength="120"></label>
+      <label>Χρονολογία ή περίοδος <input name="period" maxlength="80"></label>
+    </div>
     <label><span id="summary-label">Σύντομη περιγραφή</span> <textarea name="summary" rows="2" maxlength="800" aria-labelledby="summary-label" aria-describedby="summary-help"></textarea><small id="summary-help">Προαιρετική. Εμφανίζεται στις λίστες άρθρων και στην προεπισκόπηση κοινοποίησης.</small></label>
     <label><span id="deck-label">Εισαγωγή άρθρου</span> <textarea name="deck" rows="3" maxlength="2400" aria-labelledby="deck-label" aria-describedby="deck-help"></textarea><small id="deck-help">Προαιρετική. Εμφανίζεται κάτω από τον τίτλο του άρθρου.</small></label>
     <fieldset class="editor-media" aria-label="Υλικό άρθρου">
@@ -602,7 +674,9 @@ function render(kind, params) {
       <progress id="upload-progress" max="100" aria-label="Πρόοδος μεταφόρτωσης αρχείου" hidden></progress>
       <span id="upload-percent" aria-hidden="true"></span>
     </div>
-    <div class="toolbar"><button type="button" id="preview" class="secondary">Προεπισκόπηση</button><button id="publish">Δημοσίευση</button></div></form></section></div>
+    <div class="toolbar"><button type="button" id="preview" class="secondary">Προεπισκόπηση</button>
+      ${params.storyEnabled ? '<button type="button" id="save-draft" class="secondary">Αποθήκευση πρόχειρου</button>' : ''}
+      <button id="publish">Δημοσίευση</button></div></form></section></div>
     <section class="panel issue-editor"><h2>Παρατηρητήριο</h2><form id="issue-form">
     <label>Υπόθεση <select id="issue-select"></select></label><label>Τίτλος <input name="title" required maxlength="240"></label>
     <div class="form-grid"><label>Κατάσταση <select name="status">${options(statuses)}</select></label><label>Ημερομηνία <input name="date" type="date" required></label></div>

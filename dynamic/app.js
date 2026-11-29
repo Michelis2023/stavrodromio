@@ -1,5 +1,38 @@
 'use strict';
 
+const storySubmission = document.querySelector('#story-submission');
+if (storySubmission) {
+  const status = document.querySelector('#story-submission-status');
+  const submit = storySubmission.querySelector('button');
+  let submissionId;
+  storySubmission.addEventListener('input', () => { submissionId = undefined; });
+  storySubmission.addEventListener('submit', async event => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(storySubmission));
+    submissionId ??= crypto.randomUUID().replace(/-/g, '');
+    const id = submissionId;
+    submit.disabled = true;
+    status.textContent = 'Αποστολή…';
+    try {
+      const response = await fetch(storySubmission.action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...fields, id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Η αποστολή δεν ολοκληρώθηκε.');
+      if (submissionId === id) {
+        storySubmission.reset();
+        submissionId = undefined;
+      }
+      status.textContent = 'Η ιστορία παραλήφθηκε και περιμένει έγκριση.';
+    } catch (error) {
+      status.textContent = error.message || 'Η αποστολή δεν ολοκληρώθηκε. Δοκιμάστε ξανά.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 const villageWeather = document.querySelector('[data-village-weather]');
 if (villageWeather) {
   const labels = new Map([

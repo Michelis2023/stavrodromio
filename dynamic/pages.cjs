@@ -12,7 +12,7 @@ const name = 'Σταυροδρόμι και Μαυράδα';
 const subtitle = 'Κοινότητα Σταυροδρομίου · Δήμος Γορτυνίας';
 const tagline = 'Ο τόπος μας, οι άνθρωποί μας, η ιστορία μας.';
 const fallbackImage = '/og-image.png';
-const socialBrandVersion = '4';
+const socialBrandVersion = '5';
 const sharePageVersion = '2';
 const about = 'Ιστορία, μνήμη και ανεξάρτητο ρεπορτάζ για το Σταυροδρόμι και τη Μαυράδα Γορτυνίας.';
 const sections = {
@@ -186,15 +186,7 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
   <link rel="stylesheet" href="/site.css?v=${stylesheetVersion}"></head><body><a class="skip" href="#main">Μετάβαση στο περιεχόμενο</a>
   <header class="mast">
   <div class="brand wrap"><a href="/" class="wordmark">
-  <svg class="wordmark-emblem" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true" focusable="false">
-    <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m17 20 11-9 6 4 9-10 12 13"/>
-      <path d="m5 25 20 10m42-10L47 35"/>
-      <path d="M5 48c11-4 15-13 31-13s20 9 31 13"/>
-      <path d="M11 53h13v-3a12 12 0 0 1 24 0v3h13"/>
-      <path d="M37 46c-7 5 6 7 3 13"/>
-    </g>
-  </svg>
+  <img class="wordmark-emblem" src="/favicon.svg?v=${socialBrandVersion}" width="72" height="72" alt="">
   <span class="wordmark-copy">${e(name)}</span></a>
   <p>${e(tagline)}</p></div>
   <nav class="nav" aria-label="Κύριο μενού"><div class="wrap">${nav.map(([href,label,paths]) =>

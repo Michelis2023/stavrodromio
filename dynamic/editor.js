@@ -17,6 +17,9 @@ let selected;
 let initialHtml = '';
 let dirty = false;
 let busy = false;
+let copyDirty = false;
+let copyKey = '';
+let copyRevision;
 let stagedFiles = new WeakMap();
 let mediaRows = [];
 let replacingMedia = null;
@@ -546,8 +549,10 @@ function updateIssues(id) {
   openIssue(id);
 }
 function activate(data) {
-  const resume = dirty && state?.user.role === data.user.role && state.user.id === data.user.id;
+  const sameUser = state?.user.role === data.user.role && state.user.id === data.user.id;
+  const resume = dirty && sameUser;
   state = data;
+  if (!sameUser || !copyDirty) openPageCopy(sameUser ? copyKey : '');
   $('login-panel').hidden = true;
   $('desk').hidden = false;
   $('mobile-publishing-text').textContent = data.mobileHelp || '';
@@ -884,11 +889,12 @@ $('login').addEventListener('submit', event => {
   }, event.submitter);
 });
 $('logout').addEventListener('click', event => {
-  if (!confirmChange()) return;
+  if (!confirmChange() || !confirmCopyChange()) return;
   run(async () => {
     await api('logout',{});
     editor.replaceChildren();
     state = null;
+    openPageCopy('');
     selected = null;
     dirty = false;
     clearTeam();
@@ -1085,8 +1091,69 @@ issueForm.addEventListener('submit', event => {
     feedback('Η ενημέρωση αποθηκεύτηκε στο Παρατηρητήριο.');
   }, event.submitter);
 });
+const copyForm = $('page-copy-form');
+const copySelect = $('page-copy-select');
+const copyFields = $('page-copy-fields');
+const copyStatus = $('page-copy-status');
+function openPageCopy(key) {
+  copyKey = key;
+  copyDirty = false;
+  copySelect.value = key;
+  const page = state?.pages?.[key];
+  copyRevision = page?.rev;
+  copyFields.replaceChildren(...(page?.fields ?? []).map(field => {
+    const label = document.createElement('label');
+    label.textContent = field.label;
+    const input = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
+    if (field.type === 'textarea') input.rows = 3;
+    else input.type = field.type === 'url' ? 'text' : field.type;
+    if (field.type === 'url') input.inputMode = 'url';
+    input.name = field.name;
+    input.required = field.type !== 'url';
+    input.maxLength = field.type === 'textarea' ? 6000 : field.type === 'url' ? 1600 : 240;
+    input.value = field.value;
+    label.append(input);
+    return label;
+  }));
+  $('page-copy-actions').hidden = !page;
+  if (page) $('page-copy-view').href = page.path;
+  copyStatus.textContent = '';
+}
+const confirmCopyChange = () => !copyDirty || window.confirm('Υπάρχουν μη αποθηκευμένες αλλαγές στη σελίδα. Θέλεις να συνεχίσεις;');
+copySelect.addEventListener('change', () => {
+  if (busy || !confirmCopyChange()) { copySelect.value = copyKey; return; }
+  openPageCopy(copySelect.value);
+});
+copyFields.addEventListener('input', () => { copyDirty = true; });
+$('page-copy-discard').addEventListener('click', event => {
+  if (!confirmCopyChange()) return;
+  run(async () => {
+    const latest = await api('state');
+    state.pages = latest.pages;
+    openPageCopy(copyKey);
+  }, event.currentTarget);
+});
+copyForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!copyKey) return;
+  run(async () => {
+    const key = copyKey;
+    const values = Object.fromEntries(new FormData(copyForm));
+    copyForm.inert = true;
+    try {
+      state.pages[key] = await api('page-copy', { key, values, rev: copyRevision });
+      openPageCopy(key);
+      copyStatus.textContent = 'Οι αλλαγές δημοσιεύτηκαν.';
+    } catch (error) {
+      copyStatus.textContent = error.message;
+      throw error;
+    } finally {
+      copyForm.inert = false;
+    }
+  }, event.submitter);
+});
 window.addEventListener('beforeunload', event => {
-  if (dirty) { event.preventDefault(); event.returnValue = true; }
+  if (dirty || copyDirty) { event.preventDefault(); event.returnValue = true; }
 });
 $('retry-session').addEventListener('click', restoreSession);
 if (inviteCode) showLogin();

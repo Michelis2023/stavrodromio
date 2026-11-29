@@ -18,7 +18,7 @@ function download(url, destination) {
 }
 
 try {
-  for (const file of ['pages.cjs', 'original.json', 'app.js', 'editor.js', 'site.css']) {
+  for (const file of ['pages.cjs', 'story-fields.cjs', 'original.json', 'app.js', 'editor.js', 'site.css']) {
     download(source + '/dynamic/' + file, join(temp, file));
   }
   const { renderShare, articleUrl, thumbnail, rich, safeUrl } = require(join(temp, 'pages.cjs'));
@@ -60,7 +60,7 @@ try {
     writeFileSync(join(output, articleUrl(id).slice(1)), renderShare(shareOrigin, articleOrigin, item, image));
   }
 
-  writeFileSync(join(output, 'index.html'), '<!doctype html><html lang="el"><meta charset="utf-8"><title>Σταυροδρόμι Κοινότητα</title><a href="' + articleOrigin + '">Σταυροδρόμι Κοινότητα</a>');
+  writeFileSync(join(output, 'index.html'), '<!doctype html><html lang="el"><meta charset="utf-8"><title>Σταυροδρόμι και Μαυράδα</title><a href="' + articleOrigin + '">Σταυροδρόμι και Μαυράδα</a>');
   console.log('Built sharing pages for ' + Object.keys(articles).length + ' articles.');
 } finally {
   rmSync(temp, { recursive: true, force: true });

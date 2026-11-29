@@ -23,9 +23,55 @@ const sections = {
   istories: ['Ιστορίες του τόπου μας','Αναμνήσεις, μαρτυρίες, παραδόσεις και λογοτεχνικά κείμενα.'],
 };
 const statuses = { pending:'Χωρίς απάντηση', tracking:'Σε παρακολούθηση', answered:'Απαντήθηκε' };
+const pageCopy = {
+  home: ['Αρχική', {
+    title: ['Τίτλος γνωριμίας', 'Ο τόπος μας'],
+    text: ['Κείμενο γνωριμίας', 'Γνωρίστε το Σταυροδρόμι και τη Μαυράδα μέσα από τα τοπωνύμια, τις παλιές μαρτυρίες και τα κείμενα για τη ζωή στην κοινότητα σήμερα.'],
+    recent: ['Τίτλος πρόσφατων δημοσιεύσεων', 'Πρόσφατα κείμενα'],
+    issue: ['Εισαγωγή Παρατηρητηρίου στην Αρχική', 'Τοπικές υποθέσεις και οι τελευταίες εξελίξεις τους.'],
+    archiveTitle: ['Τίτλος επιλεγμένου κειμένου από το αρχείο', 'Από την Αλβάνιτσα στο Σταυροδρόμι'],
+    archiveDate: ['Ημερομηνία επιλεγμένου τεκμηρίου', '1927-08-20'],
+    archiveText: ['Περιγραφή επιλεγμένου κειμένου', 'Η μετονομασία του χωριού από Αλβάνιτσα σε Σταυροδρόμι δημοσιεύτηκε στο ΦΕΚ 179/1927.'],
+    archiveLink: ['Σύνδεσμος επιλεγμένου κειμένου', 'https://pandektis.ekt.gr/pandektis/handle/10442/168564'],
+  }],
+  place: ['Ο τόπος μας', {
+    title: ['Τίτλος σελίδας', 'Ο τόπος μας'],
+    text: ['Εισαγωγή', 'Το Σταυροδρόμι και η Μαυράδα μέσα από την ιστορία και τις μνήμες της κοινότητας.'],
+    village: ['Κείμενο για το Σταυροδρόμι', 'Το Σταυροδρόμι, γνωστό στις παλιές πηγές ως Αλβάνιτσα, ανήκει στη Δημοτική Ενότητα Τροπαίων. Το 1927 μετονομάστηκε σε Σταυροδρόμι.'],
+    mavrada: ['Κείμενο για τη Μαυράδα', 'Η Μαυράδα συνδέεται με το Σταυροδρόμι μέσα από τις μνήμες της κοινότητας. Στη ρεματιά της σώζονται η παλιά βρύση και τα ερείπια του νερόμυλου.'],
+  }],
+  culture: ['Ιστορία & Πολιτισμός', {
+    title: ['Τίτλος σελίδας', 'Ιστορία & Πολιτισμός'],
+    text: ['Εισαγωγή', 'Ιστορικά τεκμήρια, τοπικά έθιμα και μνήμες από την καθημερινή ζωή.'],
+  }],
+  observatory: ['Παρατηρητήριο', {
+    title: ['Τίτλος σελίδας', 'Παρατηρητήριο'],
+    text: ['Εισαγωγή', 'Οι υποθέσεις της κοινότητας, οι απαντήσεις και όσα παραμένουν ανοιχτά.'],
+  }],
+  about: ['Σχετικά με την ιστοσελίδα', {
+    title: ['Τίτλος σελίδας', 'Σχετικά με το Σταυροδρόμι και τη Μαυράδα'],
+    text: ['Εισαγωγή', 'Ένας ανεξάρτητος χώρος καταγραφής, μνήμης και δημόσιου λόγου για την Κοινότητα Σταυροδρομίου.'],
+  }],
+  contact: ['Επικοινωνία', {
+    title: ['Τίτλος σελίδας', 'Επικοινωνία'],
+    text: ['Εισαγωγή', 'Στείλτε μας παρατηρήσεις, διορθώσεις, υλικό ή ερωτήματα για το Σταυροδρόμι και τη Μαυράδα.'],
+  }],
+  ...Object.fromEntries(Object.entries(sections).map(([id, [title, summary]]) =>
+    [id, [title, { title: ['Τίτλος σελίδας', title], text: ['Εισαγωγή', summary] }]])),
+};
+const pageCopyPaths = { home:'/', place:'/o-topos-mas', culture:'/istoria-politismos', observatory:'/paratiritirio',
+  about:'/sxetika.html', contact:'/epikoinonia.html' };
+const pageCopyPath = key => pageCopyPaths[key] || '/' + key + '.html';
+const pageCopyKind = field => field.endsWith('Link') ? 'url' : field.endsWith('Date') ? 'date' :
+  field === 'title' || field.endsWith('Title') || field === 'recent' ? 'text' : 'textarea';
+function siteCopy(state, key) {
+  return Object.fromEntries(Object.entries(pageCopy[key][1]).map(([field, [, fallback]]) =>
+    [field, state?.pageCopy?.[key]?.[field] ?? fallback]));
+}
 const link = id => '/' + id + '.html';
 const articleUrl = id => '/article-' + encodeURIComponent(id) + '.html';
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paragraphs = text => text.split(/\n\s*\n/).map(paragraph => '<p>' + e(paragraph).replace(/\n/g, '<br>') + '</p>').join('');
 const calendar = new Intl.DateTimeFormat('el-GR', { dateStyle:'long', timeZone:'Europe/Athens' });
 const time = value => `<time datetime="${e(value)}">${calendar.format(new Date(value + 'T12:00:00Z'))}</time>`;
 const allowed = new Set('p div span br hr h2 h3 h4 strong b em i u s ul ol li blockquote a img figure figcaption table thead tbody tr th td dl dt dd details summary sup sub'.split(' '));
@@ -95,7 +141,7 @@ function socialImage(origin, image) {
   }
   return shareImage;
 }
-function socialTags({ origin, url, canonical = url, title, summary, image, imageAlt, article }) {
+function socialTags({ origin, url, canonical = url, title, summary, image, imageAlt, article, video }) {
   const cardTitle = title || name;
   const shareImage = socialImage(origin, image);
   const isSiteImage = shareImage.origin === origin && shareImage.pathname === fallbackImage;
@@ -109,6 +155,7 @@ function socialTags({ origin, url, canonical = url, title, summary, image, image
   ${imageType ? `<meta property="og:image:type" content="image/${imageType}">` : ''}
   ${isSiteImage ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}
   ${shareAlt ? `<meta property="og:image:alt" content="${e(shareAlt)}">` : ''}
+  ${video ? `<meta property="og:video" content="${e(video)}"><meta property="og:video:secure_url" content="${e(video)}"><meta property="og:video:type" content="video/mp4">` : ''}
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(cardTitle)}">
   <meta name="twitter:description" content="${e(summary)}"><meta name="twitter:image" content="${e(shareImage.href)}">
   ${shareAlt ? `<meta name="twitter:image:alt" content="${e(shareAlt)}">` : ''}`;
@@ -119,7 +166,7 @@ function brandIcons(origin = '') {
   <link rel="icon" href="${e(origin + '/favicon.svg' + version)}" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="${e(origin + '/app-192.png' + version)}">`;
 }
-function layout(body, { origin, p = '/', title, summary = about, image, imageAlt, article = false, privatePage = false, admin = false, shareUrl }) {
+function layout(body, { origin, p = '/', title, summary = about, image, imageAlt, video, article = false, privatePage = false, admin = false, shareUrl }) {
   const nav = [
     ['/','Αρχική', /^\/$/],
     ['/o-topos-mas','Ο τόπος μας', /^\/(?:o-topos-mas|sxetika\.html)/],
@@ -132,7 +179,7 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
   return `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${e(title ? title + ' | ' + name : name)}</title><meta name="description" content="${e(summary)}">
   ${privatePage ? '<meta name="robots" content="noindex,nofollow">' :
-  socialTags({ origin, url: shareUrl || origin + p, canonical: origin + p, title, summary, image, imageAlt, article }) +
+  socialTags({ origin, url: shareUrl || origin + p, canonical: origin + p, title, summary, image, imageAlt, article, video }) +
   `<link rel="alternate" type="application/rss+xml" title="${e(name)}" href="${e(origin + '/rss.xml')}">`}
   ${!privatePage && p === '/' ? '<meta name="follow.it-verification-code" content="5rdQ8QEkX7UtSejdpg4p"/>' : ''}
   <meta name="theme-color" content="#243f32"><link rel="manifest" href="/app.webmanifest">${brandIcons()}
@@ -196,18 +243,29 @@ const articleAudios = item => item?.audios ?? [];
 const articleLinks = item => item?.videoLinks ?? (item?.videoLink ? [item.videoLink] : []);
 function thumbnail(item) {
   const firstVideo = articleVideos(item)[0];
-  const image = item.image || item.gallery?.[0] || item.videoPosters?.[firstVideo] || item.videoPoster;
+  const frame = item.videoPosters?.[firstVideo] || item.videoPoster;
+  const image = (item.heroVideo && frame) || item.image || item.gallery?.[0] || frame;
   const firstLink = articleLinks(item)[0];
   if (image || articleVideos(item).length || !safeUrl(firstLink) || !/^https:\/\//i.test(firstLink)) return image;
   const [provider, embed] = videoEmbed(firstLink);
   return provider === 'YouTube' ? youtubePoster(embed) : '';
 }
+function shareVideo(item, origin) {
+  const src = articleVideos(item)[0];
+  return /^\/uploads\/[a-f0-9]{64}\.mp4$/.test(src) && origin.startsWith('https://') ? origin + src : '';
+}
 function articleDescription(item) {
   const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", nbsp: ' ' };
   const body = item.body?.replace(/<\/?(?:p|div|br|li|h[1-6])\b[^>]*>/gi, ' ').replace(/<[^>]*>/g, '')
     .replace(/&(amp|lt|gt|quot|apos|#39|nbsp);/g, (_, entity) => entities[entity]);
-  const text = [item.summary, item.deck, body].find(part => part?.trim())?.replace(/\s+/g, ' ').trim() ||
-    (articleVideos(item).length || articleLinks(item).length ? 'Δημοσίευση με βίντεο στο Σταυροδρόμι Κοινότητα.' : about);
+  const clean = value => (value || '').replace(/\s+/g, ' ').trim();
+  const deck = clean(item.deck);
+  const lead = clean(item.summary);
+  const described = lead && lead !== clean(item.title) ? lead : '';
+  const text = (deck && described && !deck.startsWith(described) && !described.startsWith(deck)
+    ? deck + (/[\p{P}]$/u.test(deck) ? ' ' : '. ') + described
+    : (described || deck || clean(body))) ||
+    (articleVideos(item).length || articleLinks(item).length ? 'Δημοσίευση με βίντεο στην ιστοσελίδα Σταυροδρόμι και Μαυράδα.' : about);
   if (text.length <= 200) return text;
   const firstPart = text.slice(0, 200);
   const sentenceEnd = /[.!;…](?=\s|$)/gu;
@@ -223,7 +281,7 @@ function renderShare(origin, articleOrigin, item, image) {
   return `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${e(title)} | ${e(name)}</title>
   <meta name="description" content="${e(summary)}">
-  ${socialTags({ origin, url: origin + articleShareAddress(item), title, summary, image, imageAlt, article: true })}
+  ${socialTags({ origin, url: origin + articleShareAddress(item), title, summary, image, imageAlt, article: true, video: shareVideo(item, articleOrigin) })}
   ${brandIcons(articleOrigin)}
   <style>
   body{margin:0;background:#f6f3eb;color:#252820;font:1.15rem/1.55 Georgia,serif}
@@ -316,6 +374,7 @@ function render(kind, params) {
       </ol></section>
     </div>`, { origin, p:'/egkatastasi', title:'Εγκατάσταση εφαρμογής' });
   if (kind === 'home') {
+    const copy = siteCopy(state, 'home');
     const items = sorted(all);
     const lead = all[state.featured] || items[0];
     const recent = items.filter(item => item.id !== lead.id).slice(0,6);
@@ -325,8 +384,8 @@ function render(kind, params) {
       <p>${e(lead.summary)}</p>${time(lead.date)}<a class="text-link" href="${articleUrl(lead.id)}">Διάβασε το άρθρο ↗</a></div></section>
       <section class="village-intro" aria-labelledby="village-intro-title">
         <div class="village-intro-copy">
-          <h2 id="village-intro-title">Ο τόπος μας</h2>
-          <p>Γνωρίστε το Σταυροδρόμι και τη Μαυράδα μέσα από τα τοπωνύμια, τις παλιές μαρτυρίες και τα κείμενα για τη ζωή στην κοινότητα σήμερα.</p>
+          <h2 id="village-intro-title">${e(copy.title)}</h2>
+          ${paragraphs(copy.text)}
           <ul class="village-intro-links">
             <li><a href="/o-topos-mas">Γνωρίστε το Σταυροδρόμι και τη Μαυράδα</a></li>
             <li><a href="/steilte-istoria">Στείλτε μας την ιστορία σας</a></li>
@@ -341,36 +400,37 @@ function render(kind, params) {
         <div><strong>Νέα από τον τόπο μας</strong><p>Λάβε τις νέες δημοσιεύσεις στο email σου.</p></div>
         <a href="#newsletter-heading">Εγγραφή με email <span aria-hidden="true">↓</span></a>
       </aside>` : ''}
-      <div class="front-grid"><section>${head('Πρόσφατα κείμενα','<a href="/arxeio">Όλο το αρχείο ↗</a>')}${cards(recent)}</section>
-      <aside>${head('Παρατηρητήριο')}<div class="issue-panel"><p>Τοπικές υποθέσεις και οι τελευταίες εξελίξεις τους.</p>
+      <div class="front-grid"><section>${head(copy.recent,'<a href="/arxeio">Όλο το αρχείο ↗</a>')}${cards(recent)}</section>
+      <aside>${head('Παρατηρητήριο')}<div class="issue-panel">${paragraphs(copy.issue)}
       <ul class="issues">${state.issues.slice(0,4).map(issue).join('')}</ul><a class="text-link" href="/paratiritirio">Όλα τα ζητήματα ↗</a></div>
       <section class="archive-feature" aria-labelledby="archive-feature-title">
         <h2 id="archive-feature-title">Από το αρχείο</h2>
         <article>
-          <time datetime="1927-08-20">20 Αυγούστου 1927</time>
-          <h3>Από την Αλβάνιτσα στο Σταυροδρόμι</h3>
-          <p>Η μετονομασία του χωριού από Αλβάνιτσα σε Σταυροδρόμι δημοσιεύτηκε στο ΦΕΚ 179/1927.</p>
-          <a href="https://pandektis.ekt.gr/pandektis/handle/10442/168564">Δείτε την καταχώριση στον Πανδέκτη</a>
+          ${time(copy.archiveDate)}
+          <h3>${e(copy.archiveTitle)}</h3>
+          ${paragraphs(copy.archiveText)}
+          ${safeUrl(copy.archiveLink) ? `<a href="${e(copy.archiveLink)}">Δείτε την πηγή</a>` : ''}
         </article>
       </section></aside></div>
       ${newsletter(newsletterAction)}
-      <section class="topics">${head('Θεματικές ενότητες')}<div class="topic-grid">${Object.entries(sections).map(([id,[title,desc]]) =>
-        `<a href="${link(id)}"><h3>${e(title)}</h3><p>${e(desc)}</p></a>`).join('')}</div></section>`, { origin });
+      <section class="topics">${head('Θεματικές ενότητες')}<div class="topic-grid">${Object.keys(sections).map(id => {
+        const { title, text } = siteCopy(state, id);
+        return `<a href="${link(id)}"><h3>${e(title)}</h3><p>${e(text)}</p></a>`;
+      }).join('')}</div></section>`, { origin });
   }
   if (kind === 'community' && p === '/o-topos-mas') {
-    const title = 'Ο τόπος μας';
-    const summary = 'Το Σταυροδρόμι και η Μαυράδα μέσα από την ιστορία και τις μνήμες της κοινότητας.';
+    const { title, text: summary, village, mavrada } = siteCopy(state, 'place');
     return layout(`${intro(subtitle, title, summary)}
       <div class="reading place-guide">
         <section aria-labelledby="stavrodromi">
           <h2 id="stavrodromi">Σταυροδρόμι</h2>
-          <p>Το Σταυροδρόμι, γνωστό στις παλιές πηγές ως Αλβάνιτσα, ανήκει στη Δημοτική Ενότητα Τροπαίων. Το 1927 μετονομάστηκε σε Σταυροδρόμι.</p>
+          ${paragraphs(village)}
           <figure class="village-intro-photo"><img src="/images/card-school-720.jpg" alt="Το παλιό δημοτικό σχολείο του Σταυροδρομίου" loading="lazy" decoding="async"><figcaption>Το παλιό δημοτικό σχολείο</figcaption></figure>
           <p><a href="/sxetika.html#to-chorio">Οδηγός για το χωριό</a> · <a href="/afieroma/history">Ιστορικό αφιέρωμα</a></p>
         </section>
         <section aria-labelledby="mavrada">
           <h2 id="mavrada">Μαυράδα</h2>
-          <p>Η Μαυράδα συνδέεται με το Σταυροδρόμι μέσα από τις μνήμες της κοινότητας. Στη ρεματιά της σώζονται η παλιά βρύση και τα ερείπια του νερόμυλου.</p>
+          ${paragraphs(mavrada)}
           <p><a href="/afieroma/laografia">Λαογραφικό αφιέρωμα</a></p>
         </section>
         <section aria-labelledby="place-bibliography">
@@ -381,8 +441,7 @@ function render(kind, params) {
       </div>`, { origin, p, title, summary });
   }
   if (kind === 'community') {
-    const title = 'Ιστορία & Πολιτισμός';
-    const summary = 'Ιστορικά τεκμήρια, τοπικά έθιμα και μνήμες από την καθημερινή ζωή.';
+    const { title, text: summary } = siteCopy(state, 'culture');
     const links = [['/history.html', 'Ιστορία & Μνήμη'], ['/laografia.html', 'Λαογραφία & Πολιτισμός'],
       ['/afieroma/history', 'Ιστορικό αφιέρωμα'], ['/afieroma/laografia', 'Λαογραφικό αφιέρωμα']];
     return layout(`${intro('', title, summary)}<div class="topic-grid">${links.map(([href, label]) =>
@@ -407,7 +466,8 @@ function render(kind, params) {
       { origin, p, title, summary, privatePage: true });
   }
   if (kind === 'archive') {
-    const [title,summary] = sections[category] || ['Αρχείο κειμένων','Δημοσιεύσεις ανά ενότητα. Η αναζήτηση περιλαμβάνει και το κείμενο των άρθρων.'];
+    const { title, text: summary } = category ? siteCopy(state, category) :
+      { title: 'Αρχείο κειμένων', text: 'Δημοσιεύσεις ανά ενότητα. Η αναζήτηση περιλαμβάνει και το κείμενο των άρθρων.' };
     const { settlement, storyType } = params;
     const filterFields = q ? { q } : {};
     if (settlement) filterFields.oikismos = settlement;
@@ -436,6 +496,8 @@ function render(kind, params) {
   }
   if (kind === 'information') {
     const { title, summary, image, heading, body, sidebar } = information;
+    const key = p === '/sxetika.html' ? 'about' : p === '/epikoinonia.html' ? 'contact' : '';
+    const copy = key ? siteCopy(state, key) : null;
     const villageGuide = p === '/sxetika.html' ? `<section class="village-intro" id="to-chorio" aria-labelledby="village-guide-title">
       <div class="village-intro-copy">
         <h2 id="village-guide-title">Μια πρώτη γνωριμία με το Σταυροδρόμι</h2>
@@ -452,18 +514,19 @@ function render(kind, params) {
         <figcaption>Το παλιό δημοτικό σχολείο</figcaption>
       </figure>
     </section>` : '';
-    return layout(`${villageGuide}<div class="page-intro">${heading}</div>
+    return layout(`${villageGuide}${copy ? intro('', copy.title, copy.text) : `<div class="page-intro">${heading}</div>`}
       <div class="information-page${sidebar ? ' front-grid' : ''}">
         <div class="information-body reading">${body}</div>
         ${sidebar ? `<aside class="information-sidebar" aria-label="Συμπληρωματικές πληροφορίες">${sidebar}</aside>` : ''}
-      </div>`, { origin, p, title, summary, image });
+      </div>`, { origin, p, title: copy?.title ?? title, summary: copy?.text ?? summary, image });
   }
   if (kind === 'issues') {
-    return layout(`${intro('Αυτοδιοίκηση','Παρατηρητήριο','Οι υποθέσεις της κοινότητας, οι απαντήσεις και όσα παραμένουν ανοιχτά.')}
+    const { title, text } = siteCopy(state, 'observatory');
+    return layout(`${intro('Αυτοδιοίκηση', title, text)}
       <div class="observatory">${Object.entries(statuses).map(([status,label]) => {
       const items = state.issues.filter(item => item.status === status).sort((a,b) => b.date.localeCompare(a.date));
       return `<section>${head(label)}<ul class="issues">${items.map(issue).join('') || '<li>Κανένα ζήτημα.</li>'}</ul></section>`;
-      }).join('')}</div>`, { origin,p,title:'Παρατηρητήριο Αυτοδιοίκησης' });
+      }).join('')}</div>`, { origin, p, title, summary: text });
   }
   if (kind === 'article') {
     const address = articleUrl(article.id);
@@ -565,7 +628,7 @@ function render(kind, params) {
       </section>` : ''}
       ${preview ? '' : newsletter(newsletterAction)}
       ${related.length ? '<section class="topics">' + head('Σχετικά κείμενα') + cards(related) + '</section>' : ''}`,
-      { origin,p:address,title:article.title,summary:articleDescription(article),image:poster,imageAlt:article.image ? article.alt : poster && !article.gallery?.length ? 'Εικόνα προεπισκόπησης του βίντεο' : '',article:true,privatePage:preview,shareUrl });
+      { origin,p:address,title:article.title,summary:articleDescription(article),image:poster,imageAlt:article.image && poster === article.image ? article.alt : poster && !article.gallery?.includes(poster) ? 'Εικόνα προεπισκόπησης του βίντεο' : '',video:shareVideo(article, origin),article:true,privatePage:preview,shareUrl });
   }
   if (kind === 'admin') return layout(`${intro('Σύνταξη','Διαχείριση','Κείμενα, ιστορίες και υποθέσεις του Παρατηρητηρίου.')}
     <p id="feedback" role="status" aria-live="polite"></p>
@@ -592,6 +655,22 @@ function render(kind, params) {
     ${teamEnabled ? '<button id="login-switch" class="secondary" type="button">Σύνδεση συνδιαχειριστή</button>' : ''}
     </section>
     <div id="desk" hidden><p id="editor-role"></p>
+    <details id="page-copy-panel" class="panel team-panel">
+      <summary>Κείμενα σελίδων</summary>
+      <form id="page-copy-form" class="narrow" method="post" action="/api/admin/page-copy">
+        <label for="page-copy-select">Σελίδα ή ενότητα</label>
+        <select id="page-copy-select"><option value="" disabled hidden selected>Επίλεξε σελίδα</option>
+          ${Object.entries(pageCopy).map(([key,[label]]) => `<option value="${key}">${e(label)}</option>`).join('')}
+        </select>
+        <div id="page-copy-fields"></div>
+        <div class="toolbar" id="page-copy-actions" hidden>
+          <button type="submit">Αποθήκευση και δημοσίευση</button>
+          <button type="button" id="page-copy-discard">Ακύρωση αλλαγών</button>
+          <a id="page-copy-view" target="_blank" rel="noopener">Προβολή σελίδας</a>
+        </div>
+        <p id="page-copy-status" role="status"></p>
+      </form>
+    </details>
     ${params.storyEnabled ? `<details id="editorial-queue" class="panel team-panel">
       <summary>Υποβολές αναγνωστών και πρόχειρα</summary>
       <button id="refresh-editorial" type="button" class="secondary">Ανανέωση λίστας</button>
@@ -717,5 +796,5 @@ function render(kind, params) {
   return layout(`${intro('Σταυροδρόμι','Η σελίδα δεν είναι διαθέσιμη','Δες τα διαθέσιμα κείμενα στο αρχείο.')}<a href="/arxeio">Αρχείο κειμένων</a>`,
     { origin,title:'Η σελίδα δεν είναι διαθέσιμη',privatePage:true });
 }
-module.exports = { render, renderShare, rss, sections, statuses, articleUrl, articleShareAddress, articleVideos, articleAudios, articleLinks, thumbnail, rich, safeUrl, stylesheetVersion, appVersion, editorVersion };
+module.exports = { render, renderShare, rss, sections, statuses, pageCopy, pageCopyPath, pageCopyKind, siteCopy, articleUrl, articleShareAddress, articleVideos, articleAudios, articleLinks, thumbnail, rich, safeUrl, stylesheetVersion, appVersion, editorVersion };
 })(module);

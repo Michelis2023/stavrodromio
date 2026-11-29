@@ -235,6 +235,8 @@ button.secondary,.toolbar button:not(#publish),.editor-list button { color:var(-
 .media-removed label { text-decoration:line-through; color:var(--subtle); }
 #body-editor { min-height:18rem; border:1px solid #9b9b8c; border-radius:3px; padding:.75rem; background:white; margin-bottom:1rem; }
 #publication-section { margin-block:.35rem 1rem; }
+#page-copy-form, #page-copy-fields { margin-top:.8rem; }
+#page-copy-actions a { align-self:center; }
 #editor-publication-details { margin-block:0 .9rem; }
 dialog { width:min(960px,calc(100% - 24px)); padding:.6rem; border:1px solid var(--line); background:var(--paper); }
 dialog::backdrop { background:#1b231cc4; }

@@ -6,7 +6,8 @@ const { villageWeather } = require('./weather.cjs');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { randomBytes, createHash, createCipheriv, createDecipheriv, hkdfSync } = require('node:crypto');
-const { render, rss, sections, statuses, articleUrl, articleShareAddress, articleVideos, articleAudios, articleLinks, rich, safeUrl, stylesheetVersion, appVersion, editorVersion } = require('./pages.cjs');
+const { render, rss, sections, statuses, pageCopy, pageCopyPath, pageCopyKind, siteCopy, articleUrl, articleShareAddress,
+  articleVideos, articleAudios, articleLinks, rich, safeUrl, stylesheetVersion, appVersion, editorVersion } = require('./pages.cjs');
 const { createTeam } = require('./team.cjs');
 const { createComments } = require('./comments.cjs');
 const { storyTypes, settlements } = require('./story-fields.cjs');
@@ -433,7 +434,17 @@ function articleInput(input, existing, uploads, id, draft = false) {
   }
   return { fields, item: { ...existing, ...fields, id, body } };
 }
+function editablePage(state, key) {
+  const values = siteCopy(state, key);
+  return {
+    path: pageCopyPath(key), rev: hash(state.pageCopy?.[key]),
+    fields: Object.entries(pageCopy[key][1]).map(([name, [label]]) => ({
+      name, label, value: values[name], type: pageCopyKind(name),
+    })),
+  };
+}
 const dashboard = (state, user) => ({ featured: state.featured, user,
+  pages: Object.fromEntries(Object.keys(pageCopy).map(key => [key, editablePage(state, key)])),
   mobileHelp: 'Άνοιξε την εφαρμογή και μπες στη Διαχείριση. Πάτησε «Νέο κείμενο» και επίλεξε ενότητα. Μπορείς να γράψεις, να προσθέσεις φωτογραφίες, βίντεο ή ήχο από το κινητό και να επικολλήσεις συνδέσμους. Η δημοσίευση χρειάζεται σύνδεση στο διαδίκτυο.',
   articles: Object.values(merged(state)).map(({ blocks, sourceNotes, ...item }) => ({ ...item, rev: hash(state.articles[item.id]) })),
   issues: state.issues.map(item => ({ ...item, rev: hash(item) })),
@@ -740,6 +751,25 @@ async function admin(req, res, p, origin) {
     }, 'Update observatory');
     return js(res, 200, { ...dashboard(state, currentUser(state)), id });
   }
+  if (p === 'page-copy') {
+    const { key, values, rev } = input;
+    if (!known(pageCopy, key) || !values || typeof values !== 'object' || Array.isArray(values)) {
+      throw failure(400, 'Διάλεξε σελίδα και συμπλήρωσε τα πεδία της.');
+    }
+    const fields = Object.fromEntries(Object.keys(pageCopy[key][1]).map(name => {
+      const type = pageCopyKind(name);
+      const value = type === 'date' ? date(values[name]) :
+        field(values[name], type === 'text' ? 240 : type === 'url' ? 1600 : 6000, type !== 'url');
+      if (type === 'url' && value && !safeUrl(value)) throw failure(400, 'Χρησιμοποίησε σύνδεσμο HTTPS ή εσωτερική διαδρομή.');
+      return [name, value];
+    }));
+    const state = await save(token, current => {
+      currentUser(current);
+      if (rev !== hash(current.pageCopy?.[key])) throw failure(409, 'Η σελίδα έχει ήδη αλλάξει. Άνοιξέ την ξανά πριν αποθηκεύσεις.');
+      return { ...current, pageCopy: { ...current.pageCopy, [key]: fields } };
+    }, 'Update page content: ' + key);
+    return js(res, 200, editablePage(state, key));
+  }
   throw failure(404, 'Η διεύθυνση δεν βρέθηκε.');
 }
 const mimes = { '.webmanifest':'application/manifest+json; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.jpg':'image/jpeg',
@@ -966,6 +996,7 @@ const route = async (req, res) => {
       if (!known(all, id)) throw failure(404, 'Το άρθρο δεν βρέθηκε.');
       const address = articleUrl(id);
       const shareUrl = shareOrigin + articleShareAddress(all[id]);
+      let target = origin + address;
       if (!local) {
         const ready = await fetch(shareUrl, {
           redirect: 'error', signal: AbortSignal.timeout(3500),
@@ -977,17 +1008,8 @@ const route = async (req, res) => {
               new RegExp('<meta property="og:' + field + '" content="[^"]+">').test(markup));
         })
           .catch(() => false);
-        if (!ready) {
-          if (!facebook) return js(res, 202, { ready: false }, { 'Retry-After': '4' });
-          const attempt = Number(url.searchParams.get('attempt'));
-          const retry = Number.isInteger(attempt) && attempt >= 0 && attempt < 12
-            ? `<meta http-equiv="refresh" content="4;url=${p}?attempt=${attempt + 1}">` : '';
-          const message = retry ? 'Η προεπισκόπηση ετοιμάζεται. Το Facebook θα ανοίξει αυτόματα.'
-            : 'Η προεπισκόπηση δεν είναι ακόμη διαθέσιμη. Δοκίμασε ξανά σε λίγο.';
-          return html(res, 202, `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Κοινοποίηση στο Facebook</title><link rel="stylesheet" href="/site.css?v=${stylesheetVersion}">${retry}</head><body><main class="wrap main"><h1>Κοινοποίηση στο Facebook</h1><p>${message}</p><p><a href="${p}">Έλεγχος ξανά</a></p><p><a href="${address}">Πίσω στο άρθρο</a></p></main></body></html>`, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
-        }
+        if (ready) target = shareUrl;
       }
-      const target = local ? origin + address : shareUrl;
       if (!facebook) return js(res, 200, { url: target });
       res.writeHead(302, { Location: 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(target), 'Cache-Control': 'no-store' });
       return res.end();
@@ -1033,13 +1055,14 @@ const route = async (req, res) => {
       res.writeHead(308, { Location: '/o-topos-mas' + url.search + '#' + formerSettlement });
       return res.end();
     }
-    if (communityPaths.includes(p)) return html(res, 200, render('community', { origin, p }), publicCacheHeaders);
+    if (communityPaths.includes(p)) return html(res, 200, render('community', { origin, p, state: await publicState() }), publicCacheHeaders);
     if (p === '/egkatastasi') return html(res, 200, render('install', { origin }), publicCacheHeaders);
     const informationName = /^\/(sxetika|epikoinonia)\.html$/.exec(p)?.[1]
       || /^\/afieroma\/(history|laografia|autodioikisi)$/.exec(p)?.[1];
     if (informationName) {
       const source = fs.readFileSync(path.join(sourceRoot, informationName + '.html'), 'utf8');
-      return html(res, 200, render('information', { origin, p, information: informationPage(source) }), publicCacheHeaders);
+      const state = p.startsWith('/afieroma/') ? undefined : await publicState();
+      return html(res, 200, render('information', { origin, p, state, information: informationPage(source) }), publicCacheHeaders);
     }
     const id = /^\/article-([a-z0-9-]+)\.html$/.exec(p)?.[1];
     const state = await publicState(id);

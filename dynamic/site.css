@@ -233,7 +233,7 @@ button.secondary,.toolbar button:not(#publish),.editor-list button { color:var(-
 .media-row-actions .toolbar { margin:.35rem .5rem; }
 .media-removed label { text-decoration:line-through; color:var(--subtle); }
 #body-editor { min-height:18rem; border:1px solid #9b9b8c; border-radius:3px; padding:.75rem; background:white; margin-bottom:1rem; }
-.issue-editor { max-width:49rem; margin-top:1rem; }
+#publication-section { margin-block:.35rem 1rem; }
 dialog { width:min(960px,calc(100% - 24px)); padding:.6rem; border:1px solid var(--line); background:var(--paper); }
 dialog::backdrop { background:#1b231cc4; }
 dialog>div { display:flex; justify-content:end; margin-bottom:.6rem; }

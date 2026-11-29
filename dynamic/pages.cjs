@@ -567,7 +567,7 @@ function render(kind, params) {
       ${related.length ? '<section class="topics">' + head('Σχετικά κείμενα') + cards(related) + '</section>' : ''}`,
       { origin,p:address,title:article.title,summary:articleDescription(article),image:poster,imageAlt:article.image ? article.alt : poster && !article.gallery?.length ? 'Εικόνα προεπισκόπησης του βίντεο' : '',article:true,privatePage:preview,shareUrl });
   }
-  if (kind === 'admin') return layout(`${intro('Σύνταξη','Διαχείριση','Άρθρα, κύριο θέμα και ενημερώσεις στο Παρατηρητήριο.')}
+  if (kind === 'admin') return layout(`${intro('Σύνταξη','Διαχείριση','Κείμενα, ιστορίες και υποθέσεις του Παρατηρητηρίου.')}
     <p id="feedback" role="status" aria-live="polite"></p>
     <button type="button" id="retry-session" class="secondary" hidden>Δοκίμασε ξανά</button>
     <noscript><p>Ενεργοποίησε τη JavaScript για να ανοίξεις τη Διαχείριση.</p></noscript>
@@ -628,10 +628,13 @@ function render(kind, params) {
       <button id="logout" class="secondary" type="button">Αποσύνδεση</button>
     </div>
     <div class="editor-grid"><aside class="panel"><h2>Δημοσιεύσεις</h2><div id="article-list" class="editor-list"></div></aside>
-    <section class="panel"><h2 id="edit-title">Νέο κείμενο</h2><form id="article-form">
+    <section class="panel"><h2 id="edit-title">Νέο κείμενο</h2>
+    <label for="publication-section">Τι θέλεις να δημοσιεύσεις;</label>
+    <select id="publication-section"><option value="">Επίλεξε ενότητα</option>${options(sections)}<option value="paratiritirio">Παρατηρητήριο</option></select>
+    <form id="article-form" hidden>
+    <input type="hidden" name="category">
     <label>Τίτλος <input name="title" required maxlength="240"></label>
-    <div class="form-grid"><label>Κύρια ενότητα <select name="category" required><option value="">Επίλεξε ενότητα</option>${options(sections)}</select></label>
-    <label>Ημερομηνία <input type="date" name="date" required></label></div>
+    <label>Ημερομηνία <input type="date" name="date" required></label>
     <label>Συντάκτης <input name="author" maxlength="120"></label>
     <div class="form-grid">
       <label>Είδος ιστορίας <select name="storyType"><option value="">Χωρίς είδος ιστορίας</option>${options(storyTypes)}</select></label>
@@ -691,12 +694,12 @@ function render(kind, params) {
     </div>
     <div class="toolbar"><button type="button" id="preview" class="secondary">Προεπισκόπηση</button>
       ${params.storyEnabled ? '<button type="button" id="save-draft" class="secondary">Αποθήκευση πρόχειρου</button>' : ''}
-      <button id="publish">Δημοσίευση</button></div></form></section></div>
-    <section class="panel issue-editor"><h2>Παρατηρητήριο</h2><form id="issue-form">
+      <button id="publish">Δημοσίευση</button></div></form>
+    <form id="issue-form" hidden>
     <label>Υπόθεση <select id="issue-select"></select></label><label>Τίτλος <input name="title" required maxlength="240"></label>
     <div class="form-grid"><label>Κατάσταση <select name="status">${options(statuses)}</select></label><label>Ημερομηνία <input name="date" type="date" required></label></div>
     <label>Σχετικό άρθρο <select id="issue-article" name="article"></select></label>
-    <label>Νεότερη ενημέρωση <textarea name="update" rows="3" maxlength="2000"></textarea></label><button>Αποθήκευση στο Παρατηρητήριο</button></form></section></div>
+    <label>Νεότερη ενημέρωση <textarea name="update" rows="3" maxlength="2000"></textarea></label><button>Αποθήκευση στο Παρατηρητήριο</button></form></section></div></div>
     <dialog id="media-preview-dialog" aria-labelledby="media-preview-title">
       <div class="media-preview-bar"><strong id="media-preview-title"></strong><button type="button" id="close-media-preview" class="secondary">Κλείσιμο</button></div>
       <div id="media-preview-content"></div>

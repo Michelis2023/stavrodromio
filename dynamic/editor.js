@@ -480,6 +480,14 @@ $('media-link-save').addEventListener('click', event => run(async () => saveMedi
 form.elements.image.addEventListener('change', updateCoverRow);
 form.elements.hero.addEventListener('change', updateMediaActions);
 let queuedArticle = null;
+let section = '';
+let selectedIssue = '';
+function showSection(value) {
+  section = value;
+  $('publication-section').value = value;
+  form.hidden = !value || value === 'paratiritirio';
+  issueForm.hidden = value !== 'paratiritirio';
+}
 function openArticle(item = null, queued = null) {
   queuedArticle = queued;
   selected = item;
@@ -498,6 +506,7 @@ function openArticle(item = null, queued = null) {
   if (!item?.author) form.elements.author.value = state.user.name;
   form.elements.author.readOnly = state.user.role !== 'owner';
   form.elements.category.value = item?.sections[0] || '';
+  showSection(form.elements.category.value);
   form.elements.date.value = item?.date || today();
   form.elements.hero.checked = item?.hero ?? true;
   showArticleMedia(item);
@@ -516,6 +525,7 @@ function options(element, title, entries, selected) {
   element.value = selected || '';
 }
 function openIssue(id) {
+  selectedIssue = id || '';
   const item = state.issues.find(i => i.id === id);
   const fields = issueForm.elements;
   fields.title.value = item?.title || '';
@@ -543,12 +553,12 @@ function activate(data) {
   if ($('moderation') && location.hash === '#moderation') $('moderation').open = true;
   if (resume) {
     articles();
-    feedback('Η σύνδεση ανανεώθηκε. Οι αλλαγές του άρθρου διατηρήθηκαν.');
-    form.elements.title.focus();
+    feedback('Η σύνδεση ανανεώθηκε. Οι αλλαγές διατηρήθηκαν.');
+    (issueForm.hidden ? form : issueForm).elements.title.focus();
   } else {
     openArticle();
+    updateIssues();
   }
-  updateIssues();
 }
 function blocks(node) {
   if (node.nodeType === Node.TEXT_NODE) return [node.textContent];
@@ -882,7 +892,22 @@ $('logout').addEventListener('click', event => {
 $('new-text').addEventListener('click', () => {
   if (busy || !confirmChange()) return;
   openArticle();
-  form.elements.title.focus();
+  $('publication-section').focus();
+});
+$('publication-section').addEventListener('change', event => {
+  const value = event.target.value;
+  const switchForm = value === 'paratiritirio' || section === 'paratiritirio' || !value;
+  if (busy || (switchForm && !confirmChange())) {
+    event.target.value = section;
+    return;
+  }
+  if (switchForm) openArticle();
+  showSection(value);
+  if (value === 'paratiritirio') updateIssues();
+  else {
+    form.elements.category.value = value;
+    if (selected) dirty = true;
+  }
 });
 form.addEventListener('input', event => {
   if (event.target.matches('.media-checkbox')) updateMediaActions();
@@ -1029,7 +1054,17 @@ form.addEventListener('submit', event => {
     $('feedback').append(a, ' · ', share);
   }, event.submitter);
 });
-$('issue-select').addEventListener('change', event => openIssue(event.currentTarget.value));
+$('issue-select').addEventListener('change', event => {
+  if (busy || !confirmChange()) {
+    event.currentTarget.value = selectedIssue;
+    return;
+  }
+  openIssue(event.currentTarget.value);
+  dirty = false;
+});
+issueForm.addEventListener('input', event => {
+  if (event.target.id !== 'issue-select') dirty = true;
+});
 issueForm.addEventListener('submit', event => {
   event.preventDefault();
   run(async () => {
@@ -1039,6 +1074,7 @@ issueForm.addEventListener('submit', event => {
     data.rev = issue?.rev;
     state = await api('issue',data);
     updateIssues(state.id);
+    dirty = false;
     feedback('Η ενημέρωση αποθηκεύτηκε στο Παρατηρητήριο.');
   }, event.submitter);
 });

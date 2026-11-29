@@ -879,11 +879,15 @@ $('logout').addEventListener('click', event => {
     showLogin();
   }, event.currentTarget);
 });
-$('new-article').addEventListener('click', () => {
+function startPublication(category) {
   if (busy || !confirmChange()) return;
   openArticle();
+  form.elements.category.value = category;
+  if (category === 'istories') $('edit-title').textContent = 'Νέα ιστορία';
   form.elements.title.focus();
-});
+}
+$('new-article').addEventListener('click', () => startPublication('reportaz'));
+$('new-story').addEventListener('click', () => startPublication('istories'));
 form.addEventListener('input', event => {
   if (event.target.matches('.media-checkbox')) updateMediaActions();
   else dirty = true;

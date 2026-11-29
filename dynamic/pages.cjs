@@ -623,7 +623,10 @@ function render(kind, params) {
         <h3>Ενεργοί συνεργάτες</h3><ul id="team-accounts" class="team-list"></ul>
         <h3>Προσκλήσεις σε αναμονή</h3><ul id="team-pending" class="team-list"></ul>
       </div>
-    </details><div class="desk-top"><button id="new-article">Νέο άρθρο</button><button id="logout" class="secondary">Αποσύνδεση</button></div>
+    </details><div class="desk-top">
+      <div class="toolbar"><button id="new-article" type="button">Νέο άρθρο</button><button id="new-story" type="button">Νέα ιστορία</button></div>
+      <button id="logout" class="secondary" type="button">Αποσύνδεση</button>
+    </div>
     <div class="editor-grid"><aside class="panel"><h2>Δημοσιεύσεις</h2><div id="article-list" class="editor-list"></div></aside>
     <section class="panel"><h2 id="edit-title">Νέο άρθρο</h2><form id="article-form">
     <label>Τίτλος <input name="title" required maxlength="240"></label>

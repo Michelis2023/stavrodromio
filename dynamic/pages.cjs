@@ -371,7 +371,12 @@ function render(kind, params) {
         <section aria-labelledby="mavrada">
           <h2 id="mavrada">Μαυράδα</h2>
           <p>Η Μαυράδα συνδέεται με το Σταυροδρόμι μέσα από τις μνήμες της κοινότητας. Στη ρεματιά της σώζονται η παλιά βρύση και τα ερείπια του νερόμυλου.</p>
+          <p>Ένα από τα τοπωνύμια της Μαυράδας είναι η <strong>Κοκκινόρραχη</strong>. Η μελέτη <a href="https://www.academia.edu/33081090">«Τοπωνύμια οικισμών της Ηραίας Γορτυνίας»</a> (σημ. 50), παραπέμποντας στον Γεώργιο Ι. Μιχαλακόπουλο (1998, σ. 321), την τοποθετεί δίπλα στον Λάζο και συνδέει την ονομασία της με το χρώμα του εδάφους.</p>
           <p><a href="/afieroma/laografia">Λαογραφικό αφιέρωμα</a></p>
+        </section>
+        <section aria-labelledby="place-bibliography">
+          <h2 id="place-bibliography">Βιβλιογραφία</h2>
+          <p>Γεώργιος Ι. Μιχαλακόπουλος, <cite>Το Σταυροδρόμι Αρκαδίας και ο οικισμός Μαυράδας</cite>, τόμος Α΄, Χίος, 1998. <a href="https://vivl-spartis.lak.sch.gr/lakonian-bibliography-el/lakonian-catalogue-el/160-peloponissos?start=9">Καταχώριση στη βιβλιογραφία της Δημόσιας Κεντρικής Βιβλιοθήκης Σπάρτης</a>.</p>
         </section>
         <p><a href="/istories.html">Ιστορίες του τόπου μας</a> · <a href="/steilte-istoria">Στείλτε μας την ιστορία σας</a></p>
       </div>`, { origin, p, title, summary });

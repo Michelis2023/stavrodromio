@@ -262,9 +262,15 @@ function articleDescription(item) {
   const deck = clean(item.deck);
   const lead = clean(item.summary);
   const described = lead && lead !== clean(item.title) ? lead : '';
-  const text = (deck && described && !deck.startsWith(described) && !described.startsWith(deck)
-    ? deck + (/[\p{P}]$/u.test(deck) ? ' ' : '. ') + described
-    : (described || deck || clean(body))) ||
+  const hasDistinctDeck = deck && described && !deck.startsWith(described) && !described.startsWith(deck);
+  const trim = (value, limit) => value.length <= limit ? value :
+    (value.slice(0, limit - 1).replace(/\s+\S*$/, '').trimEnd() || value.slice(0, limit - 1)) + '…';
+  if (hasDistinctDeck) {
+    const subtitle = trim(deck, 90);
+    const separator = /[\p{P}]$/u.test(subtitle) ? ' ' : '. ';
+    return subtitle + separator + trim(described, 200 - subtitle.length - separator.length);
+  }
+  const text = (described || deck || clean(body)) ||
     (articleVideos(item).length || articleLinks(item).length ? 'Δημοσίευση με βίντεο στην ιστοσελίδα Σταυροδρόμι και Μαυράδα.' : about);
   if (text.length <= 200) return text;
   const firstPart = text.slice(0, 200);

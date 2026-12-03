@@ -369,3 +369,9 @@ dialog iframe { display:block; border:1px solid var(--line); width:100%; height:
 .install-guide h2 { margin-bottom:.55rem; }
 .install-guide ol { padding-left:1.5rem; }
 .install-guide li + li { margin-top:.4rem; }
+
+.reading-size:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-block:1rem; font-size:.94rem; }
+.reading-size select { min-height:2.75rem; max-width:100%; padding:.35rem .65rem; border:1px solid currentColor; border-radius:.3rem; background:var(--paper); color:inherit; font:inherit; }
+#article-text[data-reading-size="small"] { font-size:1rem; }
+#article-text[data-reading-size="large"] { font-size:1.4rem; }
+#article-text[data-reading-size="larger"] { font-size:1.65rem; }

@@ -401,6 +401,10 @@ function render(kind, params) {
       <div class="front-grid"><section>${head(copy.recent,'<a href="/arxeio">Όλο το αρχείο ↗</a>')}${cards(recent)}</section>
       <aside>${head('Παρατηρητήριο')}<div class="issue-panel">${paragraphs(copy.issue)}
       <ul class="issues">${state.issues.slice(0,4).map(issue).join('')}</ul><a class="text-link" href="/paratiritirio">Όλα τα ζητήματα ↗</a></div>
+      <section class="archive-feature" aria-labelledby="popular-articles-title" data-popular-articles hidden>
+        <h2 id="popular-articles-title">Δημοφιλέστερα άρθρα</h2>
+        <ol></ol>
+      </section>
       <section class="archive-feature" aria-labelledby="archive-feature-title">
         <h2 id="archive-feature-title">Από το αρχείο</h2>
         <article>
@@ -541,6 +545,9 @@ function render(kind, params) {
     const audios = articleAudios(article);
     const mediaLinks = articleLinks(article);
     const leadVideo = article.heroVideo ? videos[0] : '';
+    const words = article.body?.replace(/<[^>]*>|&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi, ' ')
+      .match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+    const readingMinutes = Math.ceil(words / 200);
     const videoFrame = (src, index) => article.videoPosters?.[src] || (index === 0 ? article.videoPoster : '') || fallbackImage;
     const videoPlayer = (src, index) => `<div class="article-video">
       <video controls playsinline preload="none" aria-label="Βίντεο${videos.length > 1 ? ' ' + (index + 1) : ''}" src="${e(src)}" poster="${e(videoFrame(src, index))}">Ο περιηγητής σου δεν υποστηρίζει αναπαραγωγή βίντεο.</video>
@@ -552,10 +559,11 @@ function render(kind, params) {
       ${article.updated ? `<br>Επικαιροποίηση ${time(article.updated)}` : ''}</p>
       ${[storyTypes[article.storyType], settlements[article.settlement], article.period].some(Boolean)
         ? `<p class="byline">${[storyTypes[article.storyType], settlements[article.settlement], article.period].filter(Boolean).map(e).join(' · ')}</p>` : ''}
+      ${readingMinutes ? `<p class="byline">Χρόνος ανάγνωσης · ${readingMinutes} ${readingMinutes === 1 ? 'λεπτό' : 'λεπτά'}</p>` : ''}
       ${article.archived ? '<p class="notice">Προγενέστερη εκδοχή. <a href="/article-gortynias-parakampsi-lagkadia.html">Νεότερη δημοσίευση</a></p>' : ''}</header>
       ${coverImage ? `<figure class="hero-figure">${photo({ image: coverImage, alt: article.alt || 'Φωτογραφία εξωφύλλου' },true)}${article.caption ? '<figcaption>' + e(article.caption) + '</figcaption>' : ''}</figure>` : ''}
       ${leadVideo ? `<div class="article-media article-lead-video">${videoPlayer(leadVideo, 0)}</div>` : ''}
-      ${article.body ? `<div class="reading article-body">${article.body.replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"')}</div>` : ''}
+      ${article.body ? `<label class="reading-size story-head" hidden>Μέγεθος γραμμάτων <select data-reading-size aria-controls="article-text"><option value="small">Μικρό</option><option value="normal" selected>Κανονικό</option><option value="large">Μεγάλο</option><option value="larger">Μεγαλύτερο</option></select></label><div id="article-text" class="reading article-body">${article.body.replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"')}</div>` : ''}
       ${videos.length > Number(!!leadVideo) ? `<section class="article-media" aria-labelledby="article-video">
         <h2 id="article-video">Βίντεο</h2>
         ${videos.map((src, index) => leadVideo && index === 0 ? '' : videoPlayer(src, index)).join('')}

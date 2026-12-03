@@ -459,7 +459,10 @@ const dashboard = (state, user) => ({ featured: state.featured, user,
 
 function respond(res, code, body, type, headers = {}) {
   res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'strict-origin-when-cross-origin', ...headers });
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    ...(secure ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
+    ...headers });
   res.end(body);
 }
 const js = (res, code, value, headers) => respond(res, code, JSON.stringify(value), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...headers });
@@ -549,6 +552,12 @@ function newSession(res, previous, remembered, session, persist = false) {
 }
 const ownerUser = { role: 'owner', name: 'Μιχαήλ Σωτηρίου Μιχαλακόπουλος' };
 
+async function trafficArticles(entries, limit) {
+  const articles = merged(await publicState());
+  return entries.filter(([id]) => known(articles,id) && !articles[id].archived)
+    .slice(0,limit).map(([id,total]) => ({ path:articleUrl(id), title:articles[id].title, total }));
+}
+
 async function admin(req, res, p, origin) {
   const post = req.method === 'POST';
   if (!post && req.method !== 'GET') throw failure(405, 'Μη επιτρεπτό αίτημα.');
@@ -601,10 +610,7 @@ async function admin(req, res, p, origin) {
     if (!owner) throw failure(403, 'Η επισκεψιμότητα εμφανίζεται στον ιδιοκτήτη.');
     const report = await traffic.report();
     if (!report.enabled) return js(res, 200, report);
-    const articles = merged(await publicState());
-    return js(res, 200, { ...report, articles:report.articles
-      .filter(([id]) => known(articles,id) && !articles[id].archived)
-      .slice(0,10).map(([id,total]) => ({ path:articleUrl(id), title:articles[id].title, total })) });
+    return js(res, 200, { ...report, articles:await trafficArticles(report.articles,10) });
   }
   if (['team','team-invite','team-remove'].includes(p)) {
     if (!owner) throw failure(403, 'Μόνο ο ιδιοκτήτης διαχειρίζεται συνεργάτες.');
@@ -943,6 +949,16 @@ const route = async (req, res) => {
       await editorial.mutate(items => items.some(item => item.id === input.id) ? items :
         [...items, { id: input.id, created, consentAt: created, kind: 'submission', fields }]);
       return js(res, 201, { ok: true });
+    }
+    if (p === '/api/popular' && req.method === 'GET') {
+      try {
+        const report = await traffic.report();
+        const articles = report.enabled ? await trafficArticles(report.articles,3) : [];
+        return js(res, 200, { articles:articles.map(({ path,title }) => ({ path,title })) },
+          { 'Cache-Control':'public, max-age=120' });
+      } catch {
+        return js(res, 503, { error:'Η λίστα δημοφιλών άρθρων δεν είναι διαθέσιμη προσωρινά.' });
+      }
     }
     if (p === '/api/weather/stavrodromi') {
       if (req.method !== 'GET') return js(res, 405, { error:'Μη επιτρεπτό αίτημα.' }, { Allow:'GET' });

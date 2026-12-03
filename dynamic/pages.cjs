@@ -653,6 +653,11 @@ function render(kind, params) {
     ${teamEnabled ? '<button id="login-switch" class="secondary" type="button">Σύνδεση συνδιαχειριστή</button>' : ''}
     </section>
     <div id="desk" hidden><p id="editor-role"></p>
+    <details id="traffic-panel" class="panel team-panel" hidden>
+      <summary>Επισκεψιμότητα</summary>
+      <p id="traffic-status" role="status"></p>
+      <div id="traffic-report"></div>
+    </details>
     <details id="page-copy-panel" class="panel team-panel">
       <summary>Κείμενα σελίδων</summary>
       <form id="page-copy-form" class="narrow" method="post" action="/api/admin/page-copy">

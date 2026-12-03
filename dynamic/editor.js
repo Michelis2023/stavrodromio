@@ -558,6 +558,10 @@ function activate(data) {
   $('mobile-publishing-text').textContent = data.mobileHelp || '';
   $('mobile-publishing').hidden = !data.mobileHelp;
   $('editor-role').textContent = (data.user.role === 'owner' ? 'Ιδιοκτήτης' : 'Συνδιαχειριστής') + ' · ' + data.user.name;
+  $('traffic-panel').hidden = data.user.role !== 'owner';
+  $('traffic-panel').open = false;
+  $('traffic-report').replaceChildren();
+  $('traffic-status').textContent = '';
   $('team-panel').hidden = data.user.role !== 'owner';
   $('team-panel').open = false;
   clearTeam();
@@ -789,6 +793,55 @@ function showTeam(data) {
   $('team-accounts').replaceChildren(...rows(data.accounts, false));
   $('team-pending').replaceChildren(...rows(data.invites, true));
 }
+const trafficPanel = $('traffic-panel');
+trafficPanel.addEventListener('toggle', async () => {
+  if (!trafficPanel.open) return;
+  const status = $('traffic-status');
+  const output = $('traffic-report');
+  status.textContent = 'Φόρτωση της επισκεψιμότητας…';
+  output.replaceChildren();
+  try {
+    const data = await api('traffic');
+    if (!trafficPanel.open || state?.user.role !== 'owner') return;
+    if (!data.enabled) {
+      status.textContent = 'Η μόνιμη αποθήκευση των προβολών δεν έχει ενεργοποιηθεί.';
+      return;
+    }
+    const number = new Intl.NumberFormat('el-GR');
+    const date = new Intl.DateTimeFormat('el-GR', { timeZone:'UTC', dateStyle:'medium' });
+    const main = document.createElement('h2');
+    main.textContent = 'Προβολές τελευταίων 30 ημερών';
+    const total = document.createElement('p');
+    total.textContent = number.format(data.total) + ' προβολές σελίδων από την ενεργοποίηση του πίνακα.';
+    const daily = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Ανάλυση ανά ημέρα';
+    const days = document.createElement('ul');
+    for (const day of data.days) {
+      const item = document.createElement('li');
+      item.textContent = date.format(new Date(day.date)) + ' · ' + number.format(day.total);
+      days.append(item);
+    }
+    daily.append(summary,days);
+    const top = document.createElement('h2');
+    top.textContent = 'Δημοφιλέστερες δημοσιεύσεις';
+    const list = document.createElement('ol');
+    for (const row of data.articles) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = row.path;
+      link.textContent = row.title;
+      item.append(link, ' · ' + number.format(row.total) + ' προβολές');
+      list.append(item);
+    }
+    const empty = document.createElement('p');
+    empty.textContent = 'Δεν έχουν καταγραφεί ακόμη προβολές δημοσιεύσεων.';
+    output.append(main,total,daily,top,data.articles.length ? list : empty);
+    status.textContent = '';
+  } catch {
+    status.textContent = 'Η επισκεψιμότητα δεν είναι διαθέσιμη αυτή τη στιγμή.';
+  }
+});
 const moderation = $('moderation');
 if (moderation) {
   const list = $('moderation-list');

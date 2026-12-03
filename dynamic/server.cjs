@@ -10,6 +10,7 @@ const { render, rss, sections, statuses, pageCopy, pageCopyPath, pageCopyKind, s
   articleVideos, articleAudios, articleLinks, rich, safeUrl, stylesheetVersion, appVersion, editorVersion } = require('./pages.cjs');
 const { createTeam } = require('./team.cjs');
 const { createComments } = require('./comments.cjs');
+const { createTraffic } = require('./traffic.cjs');
 const { storyTypes, settlements } = require('./story-fields.cjs');
 const { createCommentAuth } = require('./comment-auth.cjs');
 const { createGoogleCommentAuth } = require('./comment-google.cjs');
@@ -44,6 +45,12 @@ const editorial = createComments({
   local, enabled: team.enabled, key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'),
   repoApi, gh, serviceToken: team.serviceToken, store: 'editorial-queue',
 });
+const traffic = createTraffic(createComments({
+  local, enabled:team.enabled, key:sessionCookieKey && Buffer.from(sessionRoot, 'hex'),
+  repoApi, gh, serviceToken:team.serviceToken, store:'traffic',
+}));
+setInterval(() => traffic.flush().catch(error =>
+  console.warn('Traffic storage write failed:', error.status || error.code || error.name)), 5 * 60 * 1000).unref();
 const communityPaths = ['/o-topos-mas', '/istoria-politismos'];
 const commentAuth = createCommentAuth({
   key: sessionCookieKey && Buffer.from(sessionRoot, 'hex'), secure, comments,
@@ -456,12 +463,19 @@ function respond(res, code, body, type, headers = {}) {
   res.end(body);
 }
 const js = (res, code, value, headers) => respond(res, code, JSON.stringify(value), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...headers });
-const html = (res, code, value, extra) => respond(res, code, value, 'text/html; charset=utf-8', {
+const html = (res, code, value, extra) => {
+  const req = res.req;
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const article = /^\/article-([a-z0-9-]+)\.html$/.exec(pathname);
+  if (code === 200 && pathname !== '/admin' && req.method === 'GET' &&
+      req.headers['sec-gpc'] !== '1' && req.headers.dnt !== '1') traffic.count(article?.[1]);
+  return respond(res, code, value, 'text/html; charset=utf-8', {
   'Cache-Control': 'no-cache',
   'Content-Security-Policy': "default-src 'self'; connect-src 'self' https://api.open-meteo.com; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' data: blob:; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.facebook.com https://player.vimeo.com https://www.tiktok.com; frame-ancestors 'self'; form-action 'self' https://formspree.io" +
     (newsletterAction ? ' https://api.follow.it https://follow.it' : '') + "; base-uri 'none'; object-src 'none'",
-  ...extra,
-});
+    ...extra,
+  });
+};
 const cookie = (id, age) => 'stavrodromio=' + id + '; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=' + age + (secure ? '; Secure' : '');
 async function requestBody(req, max = 5000000) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw failure(415, 'Μη υποστηριζόμενη μορφή αιτήματος.');
@@ -583,6 +597,15 @@ async function admin(req, res, p, origin) {
   }
   if (!session || session.until < Date.now()) throw failure(401, 'Χρειάζεται σύνδεση διαχειριστή.');
   const owner = session.user.role === 'owner';
+  if (p === 'traffic' && !post) {
+    if (!owner) throw failure(403, 'Η επισκεψιμότητα εμφανίζεται στον ιδιοκτήτη.');
+    const report = await traffic.report();
+    if (!report.enabled) return js(res, 200, report);
+    const articles = merged(await publicState());
+    return js(res, 200, { ...report, articles:report.articles
+      .filter(([id]) => known(articles,id) && !articles[id].archived)
+      .slice(0,10).map(([id,total]) => ({ path:articleUrl(id), title:articles[id].title, total })) });
+  }
   if (['team','team-invite','team-remove'].includes(p)) {
     if (!owner) throw failure(403, 'Μόνο ο ιδιοκτήτης διαχειρίζεται συνεργάτες.');
     if (p === 'team' && !post) {

@@ -46,7 +46,7 @@ if (villageWeather) {
   const weatherQuery = new URLSearchParams({
     latitude:37.704671, longitude:21.951611, current:'temperature_2m,weather_code', timezone:'Europe/Athens', forecast_days:1,
   });
-  const getWeather = url => fetch(url, { signal:AbortSignal.timeout(7000), cache:"no-store" })
+  const getWeather = (url, timeout = 7000) => fetch(url, { signal:AbortSignal.timeout(timeout), cache:"no-store" })
     .then(response => {
       if (!response.ok) throw new Error('Weather unavailable');
       return response.json();
@@ -57,6 +57,7 @@ if (villageWeather) {
   let timer;
   let pending = false;
   let lastReading;
+  const weatherSource = villageWeather.parentElement.querySelector('.village-weather-source');
 
   async function refreshWeather() {
     if (pending) return;
@@ -70,13 +71,16 @@ if (villageWeather) {
           }
           return { temperature:current.temperature_2m, label:labels.get(current.weather_code) || 'Συνθήκες άγνωστες', time:current.time.slice(11) };
         })
-        .catch(() => getWeather('/api/weather/stavrodromi'));
+        .catch(() => getWeather('/api/weather/stavrodromi', 12000));
       if (!Number.isFinite(reading?.temperature) || typeof reading.label !== 'string' || typeof reading.time !== 'string') {
         throw new Error('Incomplete weather data');
       }
       const degrees = document.createElement('strong');
       degrees.textContent = new Intl.NumberFormat('el-GR', { maximumFractionDigits:1 }).format(reading.temperature) + ' °C';
-      lastReading = ' · ' + reading.label + ' · ' + reading.time;
+      const backup = reading.source === 'met-norway';
+      weatherSource.href = backup ? 'https://www.met.no/en' : 'https://open-meteo.com/';
+      weatherSource.textContent = backup ? 'MET Norway (CC BY 4.0)' : 'Open-Meteo';
+      lastReading = (backup ? ' · Πρόγνωση · ' : ' · ') + reading.label + ' · ' + reading.time;
       villageWeather.replaceChildren(degrees, lastReading);
     } catch {
       const degrees = villageWeather.querySelector('strong');

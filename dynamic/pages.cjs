@@ -12,6 +12,7 @@ const name = 'Σταυροδρόμι και Μαυράδα';
 const subtitle = 'Κοινότητα Σταυροδρομίου · Δήμος Γορτυνίας';
 const tagline = 'Ο τόπος μας, οι άνθρωποί μας, η ιστορία μας.';
 const fallbackImage = '/og-image.png';
+const shareCovers = require('./share-covers.json');
 const socialBrandVersion = '5';
 const sharePageVersion = '2';
 const about = 'Ιστορία, μνήμη και ανεξάρτητο ρεπορτάζ για το Σταυροδρόμι και τη Μαυράδα Γορτυνίας.';
@@ -136,6 +137,9 @@ function linkedMedia(source, preview, title) {
 }
 function socialImage(origin, image) {
   const shareImage = new URL(safeUrl(image) ? image : fallbackImage, origin);
+  if (shareImage.origin === origin && Object.hasOwn(shareCovers, shareImage.pathname)) {
+    return new URL(shareCovers[shareImage.pathname], origin);
+  }
   if (shareImage.origin === origin && shareImage.pathname === fallbackImage) {
     shareImage.searchParams.set('v', socialBrandVersion);
   }

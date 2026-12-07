@@ -129,7 +129,7 @@ function linkedMedia(source, preview, title) {
   const [provider, embed] = videoEmbed(source);
   const frame = provider === 'YouTube' ? youtubePoster(embed) : embed ? fallbackImage : '';
   const image = frame ? `<img src="${e(frame)}" alt="" loading="lazy" decoding="async">` : '';
-  return `<div class="article-video">
+  return `<div class="article-video"${embed && !preview ? ' data-reader-video-slide' : ''}>
     ${embed && !preview ? `<button type="button" class="video-play${frame ? ' video-play-preview' : ''}" data-video-embed="${e(embed)}" data-video-title="${e(title)}" data-provider="${e(provider)}" hidden>${image}Αναπαραγωγή από ${e(provider)}</button>` : image}
     ${embed && preview ? '<p>Η αναπαραγωγή εμφανίζεται μετά τη δημοσίευση, εφόσον το επιτρέπει η υπηρεσία.</p>' : ''}
     <a class="media-file-link" href="${e(source)}" target="_blank" rel="noopener noreferrer">${provider ? 'Προβολή στο ' + e(provider) : 'Άνοιγμα συνδέσμου · ' + e(new URL(source).hostname)}</a>
@@ -553,7 +553,7 @@ function render(kind, params) {
       .match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
     const readingMinutes = Math.ceil(words / 200);
     const videoFrame = (src, index) => article.videoPosters?.[src] || (index === 0 ? article.videoPoster : '') || fallbackImage;
-    const videoPlayer = (src, index) => `<div class="article-video">
+    const videoPlayer = (src, index) => `<div class="article-video" data-reader-video-slide>
       <video controls playsinline preload="none" aria-label="Βίντεο${videos.length > 1 ? ' ' + (index + 1) : ''}" src="${e(src)}" poster="${e(videoFrame(src, index))}">Ο περιηγητής σου δεν υποστηρίζει αναπαραγωγή βίντεο.</video>
       ${preview ? '' : `<a class="media-file-link" href="${e(src)}">Άνοιγμα αρχείου βίντεο${videos.length > 1 ? ' ' + (index + 1) : ''}</a>`}
     </div>`;
@@ -566,11 +566,11 @@ function render(kind, params) {
       ${readingMinutes ? `<p class="byline">Χρόνος ανάγνωσης · ${readingMinutes} ${readingMinutes === 1 ? 'λεπτό' : 'λεπτά'}</p>` : ''}
       ${article.archived ? '<p class="notice">Προγενέστερη εκδοχή. <a href="/article-gortynias-parakampsi-lagkadia.html">Νεότερη δημοσίευση</a></p>' : ''}</header>
       ${coverImage ? `<figure class="hero-figure">${photo({ image: coverImage, alt: article.alt || 'Φωτογραφία εξωφύλλου' },true)}${article.caption ? '<figcaption>' + e(article.caption) + '</figcaption>' : ''}</figure>` : ''}
-      ${leadVideo ? `<div class="article-media article-lead-video">${videoPlayer(leadVideo, 0)}</div>` : ''}
+      ${leadVideo ? `<div class="article-media article-lead-video">${videos.map(videoPlayer).join('')}</div>` : ''}
       ${article.body ? `<label class="reading-size story-head" hidden>Μέγεθος γραμμάτων <select data-reading-size aria-controls="article-text"><option value="small">Μικρό</option><option value="normal" selected>Κανονικό</option><option value="large">Μεγάλο</option><option value="larger">Μεγαλύτερο</option></select></label><div id="article-text" class="reading article-body">${article.body.replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"')}</div>` : ''}
-      ${videos.length > Number(!!leadVideo) ? `<section class="article-media" aria-labelledby="article-video">
+      ${videos.length && !leadVideo ? `<section class="article-media" aria-labelledby="article-video">
         <h2 id="article-video">Βίντεο</h2>
-        ${videos.map((src, index) => leadVideo && index === 0 ? '' : videoPlayer(src, index)).join('')}
+        ${videos.map(videoPlayer).join('')}
       </section>` : ''}
       ${audios.length ? `<section class="article-media" aria-labelledby="article-audio">
         <h2 id="article-audio">Ήχος και podcast</h2>

@@ -436,13 +436,14 @@ dialog iframe { display:block; border:1px solid var(--line); width:100%; height:
 }
 .reader-media-step[aria-disabled="true"] { opacity: .45; cursor: default; }
 
-[data-reader-video-slide][hidden] { display: none !important; }
+[data-reader-video-slide] + [data-reader-video-slide] { margin-block-start: 1rem; }
 .reader-video-navigation {
   display: flex;
   align-items: stretch;
   gap: .3rem;
   max-width: 32rem;
-  margin: .5rem auto;
+  margin: 1rem auto .5rem;
+  scroll-margin-top: 5rem;
   border: 1px solid currentColor;
   border-radius: .45rem;
 }

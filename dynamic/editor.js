@@ -698,7 +698,34 @@ async function captureVideoPoster(source) {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 }
+async function sharingImageFile(file, limit) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+    return jpeg && jpeg.type === 'image/jpeg' && jpeg.size <= limit
+      ? new File([jpeg], file.name.replace(/\.webp$/i, '') + '.jpg', { type:'image/jpeg' })
+      : file;
+  } finally {
+    bitmap.close();
+  }
+}
+
 async function prepareArticleMedia(data, files) {
+  const cover = files.cover || (!data.image ? files.gallery[0] : null);
+  if (cover && photoType(cover) === 'image/webp') {
+    const jpeg = await sharingImageFile(cover, 10 * 1024 * 1024).catch(() => cover);
+    if (files.cover) files.cover = jpeg;
+    else files.gallery[0] = jpeg;
+  }
   const rows = mediaRows.filter(row => !row.removed && row.kind === 'videos');
   const pending = rows.flatMap((row, index) => {
     if (row.src && (selected?.videoPosters?.[row.src] ||

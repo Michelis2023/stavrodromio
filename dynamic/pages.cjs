@@ -159,6 +159,7 @@ function socialTags({ origin, url, canonical = url, title, summary, image, image
   ${imageType ? `<meta property="og:image:type" content="image/${imageType}">` : ''}
   ${isSiteImage ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}
   ${shareAlt ? `<meta property="og:image:alt" content="${e(shareAlt)}">` : ''}
+  ${imageType === 'webp' ? `<meta property="og:image" content="${e(socialImage(origin, fallbackImage).href)}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ''}
   ${video ? `<meta property="og:video" content="${e(video)}"><meta property="og:video:secure_url" content="${e(video)}"><meta property="og:video:type" content="video/mp4">` : ''}
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(cardTitle)}">
   <meta name="twitter:description" content="${e(summary)}"><meta name="twitter:image" content="${e(shareImage.href)}">
@@ -256,8 +257,15 @@ function articleDescription(item) {
     .replace(/&(amp|lt|gt|quot|apos|#39|nbsp);/g, (_, entity) => entities[entity]);
   const clean = value => (value || '').replace(/\s+/g, ' ').trim();
   const deck = clean(item.deck);
+  const title = clean(item.title);
   const lead = clean(item.summary);
-  const described = lead && lead !== clean(item.title) ? lead : '';
+  let bodyText = clean(body);
+  for (const heading of [title, deck]) {
+    if (heading && (bodyText === heading || bodyText.startsWith(heading + ' '))) {
+      bodyText = bodyText.slice(heading.length).trimStart();
+    }
+  }
+  const described = lead && lead !== title && lead !== deck ? lead : bodyText;
   const hasDistinctDeck = deck && described && !deck.startsWith(described) && !described.startsWith(deck);
   const trim = (value, limit) => value.length <= limit ? value :
     (value.slice(0, limit - 1).replace(/\s+\S*$/, '').trimEnd() || value.slice(0, limit - 1)) + '…';

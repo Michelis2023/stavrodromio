@@ -210,10 +210,14 @@ function layout(body, { origin, p = '/', title, summary = about, image, imageAlt
   ${admin ? `<script src="/editor.js?v=${editorVersion}" defer></script>` : ''}</body></html>`;
 }
 const sorted = all => Object.values(all).filter(item => !item.archived).sort((a,b) => b.date.localeCompare(a.date));
+function publicationTime(item) {
+  const published = Date.parse(item.publishedAt);
+  return Number.isFinite(published) ? published : Date.parse(item.date + 'T12:00:00Z');
+}
 const xml = value => e(String(value ?? '').replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, ''));
 function rss(origin, all) {
   const items = Object.values(all).filter(item => !item.archived).map(item => ({
-    item, published: Date.parse(item.publishedAt || item.date + 'T12:00:00Z'),
+    item, published: publicationTime(item),
   }));
   const entries = items.sort((a, b) => b.published - a.published).map(({ item, published }) => {
     const address = xml(origin + articleUrl(item.id));
@@ -385,8 +389,8 @@ function render(kind, params) {
     </div>`, { origin, p:'/egkatastasi', title:'Εγκατάσταση εφαρμογής' });
   if (kind === 'home') {
     const copy = siteCopy(state, 'home');
-    const items = sorted(all);
-    const lead = all[state.featured] || items[0];
+    const items = sorted(all).sort((a,b) => publicationTime(b) - publicationTime(a));
+    const lead = items.find(item => item.id === state.featured) || items[0];
     const recent = items.filter(item => item.id !== lead.id).slice(0,6);
     return layout(`<h1 class="sr-only">${e(name)}</h1>
       <section class="lead${thumbnail(lead) ? '' : ' lead-text'}">${thumbnail(lead) ? `<a class="lead-photo" href="${articleUrl(lead.id)}" tabindex="-1" aria-hidden="true">${cardPhoto(lead,true)}</a>` : ''}
